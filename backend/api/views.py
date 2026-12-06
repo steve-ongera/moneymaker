@@ -684,6 +684,14 @@ class CashoutView(APIView):
     permission_classes = [IsAuthenticated]
     throttle_classes = [CashoutThrottle]
 
+    @staticmethod
+    def _conflict(code, message, user, bet_id):
+        logger.warning("Cash-out conflict [%s] user=%s bet=%s: %s", code, user.pk, bet_id, message)
+        return Response(
+            {"error": {"message": message, "code": code}},
+            status=status.HTTP_409_CONFLICT,
+        )
+
     def post(self, request):
         serializer = CashoutSerializer(data=request.data)
         if not serializer.is_valid():
@@ -700,15 +708,42 @@ class CashoutView(APIView):
             return Response({"error": {"message": "Bet not found"}}, status=status.HTTP_404_NOT_FOUND)
 
         round_obj = bet.round
+
+        # Idempotent: an auto cash-out (or an earlier click) already settled it.
+        if bet.status == Bet.Status.CASHED_OUT:
+            return Response(BetSerializer(bet).data, status=status.HTTP_200_OK)
+
+        if bet.status == Bet.Status.LOST:
+            return self._conflict(
+                "bet_lost", "The round crashed before you cashed out.", request.user, bet_id
+            )
+
+        if bet.status != Bet.Status.ACTIVE:
+            return self._conflict(
+                "bet_not_active", f"This bet is not active (status: {bet.status}).", request.user, bet_id
+            )
+
+        if round_obj.status in (GameRound.Status.CRASHED, GameRound.Status.SETTLED):
+            return self._conflict(
+                "round_crashed", "The round has already crashed.", request.user, bet_id
+            )
+
         if round_obj.status != GameRound.Status.RUNNING or not round_obj.started_at:
-            return Response(
-                {"error": {"message": "Cash-out window is closed"}}, status=status.HTTP_409_CONFLICT
+            return self._conflict(
+                "round_not_running", "The round hasn't started yet.", request.user, bet_id
             )
 
         from .game_engine import calculate_multiplier
-        from decimal import Decimal
+
         elapsed = Decimal(str((timezone.now() - round_obj.started_at).total_seconds()))
         current_multiplier = calculate_multiplier(elapsed)
+
+        # Race window: the multiplier has passed the crash point but the engine
+        # hasn't flagged the round CRASHED yet. Never pay out beyond the crash.
+        if current_multiplier >= round_obj.crash_multiplier:
+            return self._conflict(
+                "round_crashed", "The round crashed before your cash-out landed.", request.user, bet_id
+            )
 
         try:
             bet = WalletService.cashout(
@@ -718,11 +753,19 @@ class CashoutView(APIView):
                 request_id=request_id,
             )
         except InvalidBetState as exc:
-            payload = {"type": "cashout.failed", "bet_id": str(bet_id), "reason": str(exc)}
+            current_status = (
+                Bet.objects.filter(pk=bet_id).values_list("status", flat=True).first()
+            )
+            payload = {
+                "type": "cashout.failed",
+                "bet_id": str(bet_id),
+                "reason": str(exc),
+                "bet_status": current_status,
+            }
             _notify_user(request.user.id, payload)
-            return Response({"error": {"message": str(exc)}}, status=status.HTTP_409_CONFLICT)
+            return self._conflict("invalid_state", str(exc), request.user, bet_id)
         except DuplicateRequest:
-            return Response({"error": {"message": "Duplicate request"}}, status=status.HTTP_409_CONFLICT)
+            return self._conflict("duplicate_request", "Duplicate request", request.user, bet_id)
 
         wallet = WalletService.get_or_create_wallet(request.user)
         payload = {
@@ -750,6 +793,7 @@ class CashoutView(APIView):
 
         return Response(BetSerializer(bet).data, status=status.HTTP_200_OK)
 
+    
 class MyBetsView(generics.ListAPIView):
     serializer_class = BetSerializer
     permission_classes = [IsAuthenticated]
