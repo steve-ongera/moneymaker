@@ -68,7 +68,7 @@ To request a licence, a commercial agreement or permission to use any part of th
 
 **Steve Ongera**
 Email: _your-email@example.com_
-Phone: _+254 XXX XXX XXX_
+Phone: _+254 112284093_
 Location: Kenya
 
 ---
