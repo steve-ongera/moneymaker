@@ -5,20 +5,25 @@ import { useWallet } from "../hooks/useWallet.js";
 import CashoutButton from "./CashoutButton.jsx";
 
 const QUICK_AMOUNTS = [50, 100, 500, 1000];
+const MIN_BET = 10;
 
 export default function BettingPanel() {
   const { round, activeBet, placeBet } = useAviator();
   const wallet = useWallet();
 
-  const [amount, setAmount] = useState(100);
+  // Kept as text so the field can be cleared completely and retyped (e.g. 20, 11).
+  // The minimum is enforced on the BET button and when leaving the field.
+  const [amountInput, setAmountInput] = useState("100");
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState("");
 
+  const amount = parseInt(amountInput, 10) || 0;
+  const amountValid = amount >= MIN_BET;
+
   const bettingOpen = round?.status === "BETTING_OPEN";
   const hasActiveBet = activeBet && activeBet.status === "ACTIVE";
-  const locked = !bettingOpen || hasActiveBet;
 
-  const adjust = (delta) => setAmount((a) => Math.max(10, a + delta));
+  const adjust = (delta) => setAmountInput(String(Math.max(MIN_BET, amount + delta)));
 
   const handleBet = async () => {
     setError("");
@@ -35,27 +40,29 @@ export default function BettingPanel() {
 
   return (
     <div className="betting-panel">
+      {/* Amount controls are never locked, so the stake can be adjusted
+          while a round is running and is ready for the next one. */}
       <div className="amount-control">
         <button
           type="button"
           className="amount-control-btn"
           onClick={() => adjust(-10)}
-          disabled={locked}
           aria-label="Decrease amount"
         >
           −
         </button>
         <input
           type="number"
-          value={amount}
-          onChange={(e) => setAmount(Math.max(10, Number(e.target.value)))}
-          disabled={locked}
+          value={amountInput}
+          onChange={(e) => setAmountInput(e.target.value.replace(/\D/g, ""))}
+          onBlur={() => {
+            if (!amountValid) setAmountInput(String(MIN_BET));
+          }}
         />
         <button
           type="button"
           className="amount-control-btn"
           onClick={() => adjust(10)}
-          disabled={locked}
           aria-label="Increase amount"
         >
           +
@@ -68,8 +75,7 @@ export default function BettingPanel() {
             key={a}
             type="button"
             className={`btn btn-chip${amount === a ? " active" : ""}`}
-            disabled={locked}
-            onClick={() => setAmount(a)}
+            onClick={() => setAmountInput(String(a))}
           >
             {a}
           </button>
@@ -85,7 +91,7 @@ export default function BettingPanel() {
           type="button"
           className="btn btn-bet btn-block"
           onClick={handleBet}
-          disabled={!bettingOpen || placing}
+          disabled={!bettingOpen || placing || !amountValid}
         >
           {placing ? "Placing bet..." : `BET KSh ${amount}`}
         </button>

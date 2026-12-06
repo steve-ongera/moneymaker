@@ -2297,3 +2297,31 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
   background: rgba(255, 92, 92, 0.05);
   opacity: 0.75;
 }
+
+/* Append to style/main.css — only the classes BettingPanel adds.
+   Adjust the colours to match your existing design tokens. */
+
+.btn-next {
+  background: #1f6feb;
+  color: #fff;
+}
+
+.btn-queued {
+  background: #b08800;
+  color: #fff;
+}
+
+.btn-next:hover,
+.btn-queued:hover {
+  filter: brightness(1.1);
+}
+
+.alert-info {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  background: rgba(31, 111, 235, 0.12);
+  border: 1px solid rgba(31, 111, 235, 0.4);
+  color: #58a6ff;
+}
