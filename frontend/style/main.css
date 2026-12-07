@@ -2570,7 +2570,7 @@ body:has(.game-header) .notification-stack {
 
 .game-balance { font-size: var(--fs-sm); }
 .game-subbar img,
-.game-subbar svg { max-height: 22px; width: auto; }   /* Betpesa logo */
+.game-subbar svg { max-height: 22px; width: auto; }   /* MONEYMAKER logo */
 
 /* toasts stay clear of the slimmer bars */
 body:has(.game-header) .notification-stack {
@@ -2846,44 +2846,40 @@ body:has(.game-header) .notification-stack {
 
 
 /* ==========================================================================
-   28. AUTH: ICON-INSIDE INPUTS + NO NAVBAR ON LOGIN/REGISTER
-   Append this to the END of your main stylesheet.
+   28. BRAND: betPesa logo (replaces the MONEYMAKER text). KEEP LAST.
    ========================================================================== */
 
-/* Leading icon sits inside the input, on the left */
-.input-icon {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 18px;
-  height: 18px;
-  stroke: var(--text-faint);
-  fill: none;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  pointer-events: none;
-  transition: stroke var(--dur-fast) var(--ease-out);
+.navbar-brand-logo {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: inherit;
+  font-style: normal;
+  line-height: 0;
 }
-
-/* `.field .…` beats the `.field input` rule so the left padding wins */
-.field .input-with-icon {
-  padding-left: 42px;
-}
-
-.input-group:focus-within .input-icon {
-  stroke: var(--brand-1);
-}
-
-/* No navbar on auth pages, so the page fills the whole viewport */
-.auth-page {
-  min-height: 100vh;
-  min-height: 100dvh;
-}
-
-/* Auth pages sit outside the normal content width/padding */
-.app-content:has(.auth-page) {
+.brand-logo {
+  display: block;
+  height: 30px;
+  width: auto;
   max-width: none;
-  padding: 0;
+}
+.game-subbar .brand-logo { height: 24px; max-height: none; }
+.sidebar-drawer-header .brand-logo { height: 28px; }
+
+
+/* ==========================================================================
+   29. Game menu avatar: Bootstrap person-circle icon. KEEP LAST.
+   ========================================================================== */
+.game-menu-avatar {
+  width: 40px;
+  height: 40px;
+  background: none;
+  color: var(--text-secondary);
+  text-transform: none;
+}
+.game-menu-avatar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke: none;   /* the .game-menu-link svg rule must not outline it */
 }

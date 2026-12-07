@@ -10,6 +10,18 @@ import logging
 import uuid
 from decimal import Decimal
 from django.conf import settings
+import secrets
+from datetime import timedelta
+
+from django.contrib.auth.hashers import check_password, make_password
+from rest_framework.throttling import AnonRateThrottle
+
+from .models import PasswordResetOTP
+from .serializers import (
+    ForgotPasswordSerializer,
+    ResetPasswordSerializer,
+)
+from .whatsapp import WhatsAppError, send_reset_code
 
 import logging
 
@@ -83,13 +95,20 @@ class RegisterView(generics.CreateAPIView):
         if not serializer.is_valid():
             logger.warning(f"Register validation failed: {serializer.errors}")
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-        self.perform_create(serializer)
-        headers = self.get_success_headers(serializer.data)
-        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+
+        user = serializer.save()
+        refresh = RefreshToken.for_user(user)
+        return Response(
+            {
+                "access": str(refresh.access_token),
+                "refresh": str(refresh),
+                "user": UserSerializer(user).data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
 
-from rest_framework_simplejwt.tokens import RefreshToken
-
+# ---- Login: phone + password ---------------------------------------------------
 class LoginView(APIView):
     permission_classes = [AllowAny]
 
@@ -104,6 +123,100 @@ class LoginView(APIView):
             "refresh": str(refresh),
             "user": UserSerializer(user).data,
         })
+
+
+# ---- Forgot password (WhatsApp code) -------------------------------------------
+RESET_TTL_MINUTES = 10
+RESET_MAX_ATTEMPTS = 5
+RESET_MAX_SENDS = 3            # codes per phone ...
+RESET_SEND_WINDOW_MIN = 15     # ... per this many minutes
+RESET_GENERIC_ERROR = "Invalid or expired code."
+
+
+class PasswordResetThrottle(AnonRateThrottle):
+    scope = "password_reset"
+    rate = "10/hour"           # set here so settings.py needs no new throttle entry
+
+
+class ForgotPasswordView(APIView):
+    """
+    Step 1. Always answers the same way whether or not the number is registered,
+    so nobody can use this to find out who has an account.
+    """
+    permission_classes = [AllowAny]
+    throttle_classes = [PasswordResetThrottle]
+
+    def post(self, request):
+        serializer = ForgotPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        phone = serializer.validated_data["phone_number"]
+
+        reset_token = secrets.token_urlsafe(32)   # random even for unknown numbers
+        user = User.objects.filter(phone_number=phone, is_active=True).first()
+
+        if user:
+            window_start = timezone.now() - timedelta(minutes=RESET_SEND_WINDOW_MIN)
+            recent = PasswordResetOTP.objects.filter(user=user, created_at__gte=window_start).count()
+            if recent < RESET_MAX_SENDS:
+                code = f"{secrets.randbelow(1_000_000):06d}"
+                PasswordResetOTP.objects.create(
+                    user=user,
+                    code_hash=make_password(code),
+                    reset_token=reset_token,
+                    expires_at=timezone.now() + timedelta(minutes=RESET_TTL_MINUTES),
+                )
+                try:
+                    send_reset_code(phone, code)
+                except WhatsAppError as exc:
+                    logger.error("Password reset WhatsApp send failed for user %s: %s", user.pk, exc)
+                _log(user, "auth.password_reset.requested", request=request)
+
+        return Response({
+            "success": True,
+            "reset_token": reset_token,
+            "message": "If that number is registered, a code was sent on WhatsApp.",
+        })
+
+
+class ResetPasswordView(APIView):
+    """Step 2. Checks the code and sets the new password."""
+    permission_classes = [AllowAny]
+    throttle_classes = [PasswordResetThrottle]
+
+    def post(self, request):
+        serializer = ResetPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        otp = (
+            PasswordResetOTP.objects.select_related("user")
+            .filter(reset_token=data["reset_token"], is_used=False)
+            .first()
+        )
+        bad = Response({"error": {"message": RESET_GENERIC_ERROR}}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not otp or otp.is_expired or otp.attempts >= RESET_MAX_ATTEMPTS:
+            return bad
+
+        if not check_password(data["code"], otp.code_hash):
+            otp.attempts += 1
+            otp.save(update_fields=["attempts"])
+            return bad
+
+        user = otp.user
+        if not user.is_active:
+            return bad
+
+        user.set_password(data["password"])
+        user.save(update_fields=["password"])
+
+        otp.is_used = True
+        otp.save(update_fields=["is_used"])
+        # any other outstanding codes for this user are now useless
+        PasswordResetOTP.objects.filter(user=user, is_used=False).update(is_used=True)
+
+        _log(user, "auth.password_reset.completed", request=request)
+        return Response({"success": True, "message": "Password updated. You can now sign in."})
         
         
 class MeView(generics.RetrieveAPIView):

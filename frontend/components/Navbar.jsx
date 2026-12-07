@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.js";
 import { useWallet } from "../hooks/useWallet.js";
+import logo from "../src/assets/betpesa-logo.png";
 
 export default function Navbar() {
   const { isAuthenticated, user, logout } = useAuth();
@@ -63,7 +64,9 @@ export default function Navbar() {
         </div>
 
         <div className="game-subbar">
-          <Link to="/" className="navbar-brand">Betpesa</Link>
+          <Link to="/" className="navbar-brand navbar-brand-logo" aria-label="betPesa">
+            <img src={logo} alt="betPesa" className="brand-logo" />
+          </Link>
 
           <div className="game-subbar-right">
             <span className="game-balance">
@@ -98,7 +101,13 @@ export default function Navbar() {
               {menuOpen && (
                 <div className="game-menu" role="menu">
                   <div className="game-menu-user">
-                    <span className="game-menu-avatar">{user?.username?.[0] || "?"}</span>
+                    <span className="game-menu-avatar" aria-hidden="true">
+                      {/* Bootstrap Icons: person-circle */}
+                      <svg viewBox="0 0 16 16" fill="currentColor">
+                        <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0" />
+                        <path fillRule="evenodd" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m8-7a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1" />
+                      </svg>
+                    </span>
                     <span className="game-menu-name">{user?.username}</span>
                   </div>
 
@@ -165,13 +174,8 @@ export default function Navbar() {
           </svg>
         </button>
 
-        <Link to="/" className="navbar-brand">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-            <path d="M2 17l10 5 10-5"/>
-            <path d="M2 12l10 5 10-5"/>
-          </svg>
-          Betpesa
+        <Link to="/" className="navbar-brand navbar-brand-logo" aria-label="betPesa">
+          <img src={logo} alt="betPesa" className="brand-logo" />
         </Link>
       </div>
 

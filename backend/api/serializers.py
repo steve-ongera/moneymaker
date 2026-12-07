@@ -2,6 +2,14 @@ from decimal import Decimal, InvalidOperation
 
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
+from django.contrib.auth import authenticate
+from django.contrib.auth.password_validation import validate_password
+from django.db import IntegrityError
+from rest_framework import serializers
+
+from .models import User, Wallet
+from .phone import normalize_phone
+
 
 from .models import Bet, Deposit, GameRound, User, Wallet, WalletTransaction, Withdrawal
 from .validators import validate_bet_amount
@@ -25,57 +33,82 @@ from .models import User, Wallet
 from .utils import generate_unique_username
 
 
+def _clean_phone(value):
+    try:
+        return normalize_phone(value)
+    except ValueError as exc:
+        raise serializers.ValidationError(str(exc))
+
+
 class RegisterSerializer(serializers.ModelSerializer):
+    phone_number = serializers.CharField()
     password = serializers.CharField(write_only=True, validators=[validate_password])
     password2 = serializers.CharField(write_only=True)
 
     class Meta:
         model = User
-        fields = ("id", "email", "phone_number", "password", "password2")
+        fields = ("id", "phone_number", "password", "password2")
+
+    def validate_phone_number(self, value):
+        phone = _clean_phone(value)
+        if User.objects.filter(phone_number=phone).exists():
+            raise serializers.ValidationError("An account with this phone number already exists.")
+        return phone
 
     def validate(self, attrs):
         if attrs["password"] != attrs.pop("password2"):
             raise serializers.ValidationError({"password2": "Passwords do not match."})
         return attrs
 
-    def validate_email(self, value):
-        if User.objects.filter(email__iexact=value).exists():
-            raise serializers.ValidationError("An account with this email already exists.")
-        return value
-
-    def validate_phone_number(self, value):
-        # Coerce blank string to None so it doesn't collide with the
-        # unique constraint when multiple users leave phone blank.
-        value = value or None
-        if value and User.objects.filter(phone_number=value).exists():
-            raise serializers.ValidationError("An account with this phone number already exists.")
-        return value
-
     def create(self, validated_data):
-        password = validated_data.pop("password")
-        username = generate_unique_username(validated_data["email"], User)
-        user = User(username=username, **validated_data)
-        user.set_password(password)
-        user.save()
+        phone = validated_data["phone_number"]
+        try:
+            # username is required by AbstractUser; the phone number is unique, so it works as one
+            user = User(username=phone, phone_number=phone)
+            user.set_password(validated_data["password"])
+            user.save()
+        except IntegrityError:
+            raise serializers.ValidationError(
+                {"phone_number": "An account with this phone number already exists."}
+            )
         Wallet.objects.get_or_create(user=user)
         return user
 
 
 class LoginSerializer(serializers.Serializer):
-    email = serializers.EmailField()
+    phone_number = serializers.CharField()
     password = serializers.CharField(write_only=True)
 
     def validate(self, attrs):
         user = authenticate(
             request=self.context.get("request"),
-            email=attrs["email"],
+            phone_number=attrs["phone_number"],
             password=attrs["password"],
         )
         if not user:
-            raise serializers.ValidationError("Invalid email or password.")
+            raise serializers.ValidationError("Invalid phone number or password.")
         if not user.is_active:
             raise serializers.ValidationError("This account is disabled.")
         attrs["user"] = user
+        return attrs
+
+
+class ForgotPasswordSerializer(serializers.Serializer):
+    phone_number = serializers.CharField()
+
+    def validate_phone_number(self, value):
+        return _clean_phone(value)
+
+
+class ResetPasswordSerializer(serializers.Serializer):
+    reset_token = serializers.CharField(max_length=64)
+    code = serializers.CharField(min_length=6, max_length=6)
+    password = serializers.CharField(write_only=True, validators=[validate_password])
+    password2 = serializers.CharField(write_only=True)
+
+    def validate(self, attrs):
+        if attrs["password"] != attrs["password2"]:
+            raise serializers.ValidationError({"password2": "Passwords do not match."})
         return attrs
 
 class UserSerializer(serializers.ModelSerializer):

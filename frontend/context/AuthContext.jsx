@@ -1,3 +1,4 @@
+//context/AuthContext.jsx
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import * as api from "../services/api.js";
 import { tokenStore } from "../services/api.js";
@@ -29,14 +30,17 @@ export function AuthProvider({ children }) {
     loadProfile();
   }, [loadProfile]);
 
-  const login = async (email, password) => {
-    await api.login(email, password);
+  // Players sign in with phone number + password
+  const login = async (phoneNumber, password) => {
+    await api.login(phoneNumber, password);
     await loadProfile();
   };
 
-  const register = async (payload) => {
-    await api.register(payload);
-    await login(payload.email, payload.password);
+  // api.register() now stores the tokens the backend returns, so the new player
+  // is already signed in — no second login call (it used to send an email).
+  const register = async ({ phone_number, password, password2 }) => {
+    await api.register({ phone_number, password, password2 });
+    await loadProfile();
   };
 
   const logout = () => {

@@ -4,6 +4,7 @@ import Sidebar from "./components/Sidebar.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
+import ForgotPassword from "./pages/ForgotPassword.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Aviator from "./pages/Aviator.jsx";
 import Wallet from "./pages/Wallet.jsx";
@@ -23,22 +24,35 @@ import AdminLiveRound from "./pages/admin/AdminLiveRound.jsx";
 import AdminRoundHistory from "./pages/admin/AdminRoundHistory.jsx";
 import "./styles/admin.css";
 
-// Pages that render full-screen with no navbar / sidebar
-const AUTH_PATHS = ["/login", "/register"];
+// Only these pages show the navbar + sidebar. Everything else
+// (/login, /register, /forgot-password and any unknown URL -> 404)
+// renders full-screen.
+const CHROME_PATHS = [
+  "/",
+  "/play",
+  "/wallet",
+  "/transactions",
+  "/history",
+  "/profile",
+  "/terms",
+];
 
 function PlayerApp() {
   const { pathname } = useLocation();
-  const isAuthPage = AUTH_PATHS.includes(pathname);
+  // ignore a trailing slash, e.g. "/wallet/" -> "/wallet"
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  const showChrome = CHROME_PATHS.includes(path);
 
   return (
     <div className="app-shell">
-      {!isAuthPage && <Navbar />}
+      {showChrome && <Navbar />}
       <div className="app-body">
-        {!isAuthPage && <Sidebar />}
+        {showChrome && <Sidebar />}
         <main className="app-content">
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
             <Route path="/play" element={<ProtectedRoute><Aviator /></ProtectedRoute>} />

@@ -1,0 +1,53 @@
+/* 404 page — simple light theme. Self-contained (`nf-` prefix). */
+
+/* the app shell's padding / max-width must not apply here */
+.app-content:has(.nf-page) {
+  max-width: none;
+  padding: 0;
+}
+
+.nf-page {
+  min-height: calc(100vh - var(--navbar-h, 60px));
+  min-height: calc(100dvh - var(--navbar-h, 60px));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: #f4f7fc;
+  color: #0b1b3f;
+  font-family: var(--font-body, "Inter", "Segoe UI", system-ui, sans-serif);
+  text-align: center;
+}
+
+.nf-box { max-width: 360px; }
+
+.nf-code {
+  margin: 0;
+  font-size: clamp(6rem, 24vw, 10rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #0a47b8;
+}
+
+.nf-title {
+  margin: 12px 0 6px;
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0b1b3f;
+}
+
+.nf-text {
+  margin: 0 0 20px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #5b6784;
+}
+
+.nf-link {
+  color: #0a47b8;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.nf-link:hover { text-decoration: underline; }

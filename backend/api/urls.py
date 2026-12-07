@@ -5,10 +5,12 @@ from rest_framework_simplejwt.views import TokenRefreshView
 from . import views
 
 urlpatterns = [
-    # Auth
+    # Auth (phone number + password)
     path("auth/register/", views.RegisterView.as_view(), name="auth-register"),
     path("auth/login/", views.LoginView.as_view(), name="login"),
     path("auth/token/refresh/", TokenRefreshView.as_view(), name="auth-token-refresh"),
+    path("auth/forgot-password/", views.ForgotPasswordView.as_view(), name="auth-forgot-password"),
+    path("auth/reset-password/", views.ResetPasswordView.as_view(), name="auth-reset-password"),
 
     # Profile
     path("me/", views.MeView.as_view(), name="me"),
@@ -34,16 +36,16 @@ urlpatterns = [
     path("aviator/cashout/", views.CashoutView.as_view(), name="aviator-cashout"),
     path("aviator/my-bets/", views.MyBetsView.as_view(), name="aviator-my-bets"),
     path("aviator/fairness/verify/", views.FairnessVerifyView.as_view(), name="aviator-fairness-verify"),
-    
+
     path("admin/engine/status/", views.AdminEngineStatusView.as_view()),
     path("admin/engine/pause/", views.AdminEnginePauseView.as_view()),
     path("admin/engine/resume/", views.AdminEngineResumeView.as_view()),
-        
+
     # Two-step auth
     path("admin/auth/login/", views.AdminLoginStep1View.as_view(), name="admin-login-step1"),
     path("admin/auth/otp/verify/", views.AdminOTPVerifyView.as_view(), name="admin-otp-verify"),
     path("admin/auth/otp/resend/", views.AdminOTPResendView.as_view(), name="admin-otp-resend"),
- 
+
     # Dashboard data
     path("admin/stats/", views.AdminStatsView.as_view(), name="admin-stats"),
     path("admin/users/", views.AdminUsersListView.as_view(), name="admin-users"),

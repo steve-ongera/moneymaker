@@ -116,16 +116,19 @@ client.interceptors.response.use(
   }
 );
 
+
 // ============================================================
-// Auth
+// Auth (phone number + password)
 // ============================================================
-export async function register(payload) {
-  const { data } = await client.post("/auth/register/", payload);
+export async function register({ phone_number, password, password2 }) {
+  const { data } = await client.post("/auth/register/", { phone_number, password, password2 });
+  // The backend now returns { access, refresh, user } so the new player is signed in straight away.
+  tokenStore.set(data.access, data.refresh);
   return data;
 }
 
-export async function login(email, password) {
-  const { data } = await client.post("/auth/login/", { email, password });
+export async function login(phoneNumber, password) {
+  const { data } = await client.post("/auth/login/", { phone_number: phoneNumber, password });
   tokenStore.set(data.access, data.refresh);
   return data;
 }
@@ -136,6 +139,22 @@ export function logout() {
 
 export async function getProfile() {
   const { data } = await client.get("/me/");
+  return data;
+}
+
+// Forgot password: step 1 sends a code to the player's WhatsApp, step 2 sets the new password.
+export async function forgotPassword(phoneNumber) {
+  const { data } = await client.post("/auth/forgot-password/", { phone_number: phoneNumber });
+  return data; // { success, reset_token, message }
+}
+
+export async function resetPassword({ resetToken, code, password, password2 }) {
+  const { data } = await client.post("/auth/reset-password/", {
+    reset_token: resetToken,
+    code,
+    password,
+    password2,
+  });
   return data;
 }
 

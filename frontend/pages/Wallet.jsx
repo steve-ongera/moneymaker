@@ -3,510 +3,310 @@ import { useState } from "react";
 import WalletBalance from "../components/WalletBalance.jsx";
 import { useWallet } from "../context/WalletContext.jsx";
 
+const QUICK_AMOUNTS = [100, 250, 500, 1000];
+const MIN_DEPOSIT = 10;
+const MIN_WITHDRAWAL = 100;
+
+const TABS = [
+  { id: "deposit", label: "Deposit" },
+  { id: "withdraw", label: "Withdraw" },
+];
+
+/* ---------------- Inline styles ---------------- */
+
+const s = {
+  page: {
+    maxWidth: 560,
+    margin: "0 auto",
+    padding: "8px 0 32px",
+  },
+  title: {
+    margin: "0 0 16px",
+    fontSize: "1.6rem",
+    fontWeight: 700,
+    color: "var(--text-primary)",
+  },
+  card: {
+    background: "var(--bg-panel)",
+    border: "1px solid var(--border-subtle)",
+    borderRadius: 12,
+    marginBottom: 16,
+    overflow: "hidden",
+  },
+  balanceBox: {
+    padding: 20,
+  },
+
+  // tabs
+  tabList: {
+    display: "flex",
+    borderBottom: "1px solid var(--border-subtle)",
+  },
+  tab: (active) => ({
+    flex: 1,
+    padding: "14px 12px",
+    background: active ? "rgba(255, 255, 255, 0.04)" : "transparent",
+    border: "none",
+    borderBottom: `3px solid ${active ? "var(--brand-2)" : "transparent"}`,
+    marginBottom: -1,
+    color: active ? "var(--text-primary)" : "var(--text-dim)",
+    fontSize: "0.95rem",
+    fontWeight: active ? 700 : 500,
+    cursor: "pointer",
+  }),
+  panel: {
+    padding: 20,
+  },
+
+  // form
+  field: {
+    marginBottom: 16,
+  },
+  label: {
+    display: "block",
+    marginBottom: 6,
+    fontSize: "0.85rem",
+    fontWeight: 600,
+    color: "var(--text-secondary)",
+  },
+  input: (focused) => ({
+    display: "block",
+    width: "100%",
+    height: 46,
+    padding: "0 14px",
+    background: "var(--bg-input)",
+    border: `1px solid ${focused ? "var(--brand-2)" : "var(--border)"}`,
+    boxShadow: focused ? "0 0 0 3px rgba(234, 93, 11, 0.18)" : "none",
+    borderRadius: 10,
+    color: "var(--text-primary)",
+    fontSize: "1rem",
+    outline: "none",
+    boxSizing: "border-box",
+  }),
+  hint: {
+    margin: "6px 0 0",
+    fontSize: "0.8rem",
+    color: "var(--text-dim)",
+  },
+  quickGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(76px, 1fr))",
+    gap: 8,
+    marginTop: 10,
+  },
+  quickBtn: (active) => ({
+    height: 38,
+    background: active ? "rgba(234, 93, 11, 0.16)" : "var(--bg-panel-alt)",
+    border: `1px solid ${active ? "var(--brand-2)" : "var(--border-subtle)"}`,
+    borderRadius: 10,
+    color: active ? "var(--text-primary)" : "var(--text-secondary)",
+    fontSize: "0.85rem",
+    fontWeight: 600,
+    cursor: "pointer",
+  }),
+  submit: (disabled) => ({
+    display: "block",
+    width: "100%",
+    height: 48,
+    marginTop: 8,
+    background: "var(--brand-gradient)",
+    border: "none",
+    borderRadius: 10,
+    color: "#ffffff",
+    fontSize: "1rem",
+    fontWeight: 700,
+    cursor: disabled ? "not-allowed" : "pointer",
+    opacity: disabled ? 0.6 : 1,
+  }),
+
+  // messages
+  message: (kind) => {
+    const map = {
+      error: ["var(--red-tint)", "var(--red)", "rgba(239, 68, 68, 0.3)"],
+      pending: ["var(--blue-chip-tint)", "var(--blue-chip)", "rgba(79, 142, 247, 0.3)"],
+      success: ["var(--green-tint)", "var(--green)", "rgba(34, 197, 94, 0.3)"],
+      warning: ["var(--gold-tint)", "var(--gold)", "rgba(255, 181, 71, 0.3)"],
+    };
+    const [bg, color, border] = map[kind] || map.pending;
+    return {
+      margin: "0 0 16px",
+      padding: "10px 14px",
+      background: bg,
+      color,
+      border: `1px solid ${border}`,
+      borderRadius: 10,
+      fontSize: "0.875rem",
+    };
+  },
+};
+
+const statusKind = (status) => {
+  if (status === "COMPLETED") return "success";
+  if (status === "FAILED") return "error";
+  if (status === "TIMEOUT") return "warning";
+  return "pending";
+};
+
 export default function Wallet() {
   const wallet = useWallet();
+  const [tab, setTab] = useState("deposit");
   const [amount, setAmount] = useState(500);
   const [phoneNumber, setPhoneNumber] = useState("");
-  const [showWithdraw, setShowWithdraw] = useState(false);
+  const [error, setError] = useState("");
+  const [focused, setFocused] = useState("");
+
+  const isDeposit = tab === "deposit";
+  const busy = Boolean(wallet.isProcessingDeposit);
+
+  const switchTab = (id) => {
+    setTab(id);
+    setError("");
+  };
 
   const handleDeposit = async () => {
     if (!phoneNumber || phoneNumber.length < 10) {
-      alert("Please enter a valid phone number");
+      setError("Please enter a valid phone number.");
       return;
     }
-
-    if (amount < 10) {
-      alert("Minimum deposit is KSh 10");
+    if (amount < MIN_DEPOSIT) {
+      setError(`Minimum deposit is KSh ${MIN_DEPOSIT}.`);
       return;
     }
-
+    setError("");
     try {
-      await wallet.initiateDeposit({
-        phoneNumber: phoneNumber,
-        amount: amount,
-      });
-    } catch (error) {
-      console.error("Deposit error:", error);
+      await wallet.initiateDeposit({ phoneNumber, amount });
+    } catch (err) {
+      console.error("Deposit error:", err);
     }
   };
 
   const handleWithdrawal = async () => {
-    if (amount < 100) {
-      alert("Minimum withdrawal is KSh 100");
+    if (amount < MIN_WITHDRAWAL) {
+      setError(`Minimum withdrawal is KSh ${MIN_WITHDRAWAL}.`);
       return;
     }
-
     if (amount > parseFloat(wallet.balance)) {
-      alert("Insufficient balance");
+      setError("Insufficient balance.");
       return;
     }
-
+    setError("");
     try {
-      await wallet.initiateWithdrawal({
-        amount: amount,
-      });
-    } catch (error) {
-      console.error("Withdrawal error:", error);
+      await wallet.initiateWithdrawal({ amount });
+    } catch (err) {
+      console.error("Withdrawal error:", err);
     }
   };
 
-  // Inline styles
-  const styles = {
-    page: {
-      maxWidth: 'var(--content-max)',
-      margin: '0 auto',
-      padding: 'var(--sp-4) 0',
-    },
-    pageHeader: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: 'var(--sp-3)',
-      marginBottom: 'var(--sp-5)',
-    },
-    pageHeaderIcon: {
-      width: '40px',
-      height: '40px',
-      borderRadius: 'var(--radius-md)',
-      background: 'var(--brand-gradient)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      color: '#fff',
-      fontSize: 'var(--fs-xl)',
-    },
-    pageHeaderTitle: {
-      fontSize: 'var(--fs-2xl)',
-      fontWeight: 'var(--fw-bold)',
-      margin: 0,
-    },
-    card: {
-      background: 'var(--bg-panel)',
-      border: '1px solid var(--border-subtle)',
-      borderRadius: 'var(--radius-lg)',
-      padding: 'var(--sp-5)',
-      boxShadow: 'var(--shadow-inset)',
-      marginBottom: 'var(--sp-4)',
-    },
-    cardTitle: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: 'var(--sp-2)',
-      fontSize: 'var(--fs-lg)',
-      fontWeight: 'var(--fw-semibold)',
-      margin: '0 0 var(--sp-3) 0',
-    },
-    cardTitleIcon: {
-      width: '20px',
-      height: '20px',
-    },
-    amountControl: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: 'var(--sp-2)',
-      marginBottom: 'var(--sp-3)',
-    },
-    amountBtn: {
-      width: '40px',
-      height: '40px',
-      flexShrink: 0,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      background: 'var(--bg-panel-alt)',
-      border: '1px solid var(--border-subtle)',
-      borderRadius: 'var(--radius-md)',
-      fontSize: 'var(--fs-lg)',
-      color: 'var(--text-primary)',
-      cursor: 'pointer',
-      transition: 'background var(--dur-fast) var(--ease-out)',
-    },
-    amountBtnHover: {
-      background: 'var(--bg-hover)',
-    },
-    amountInput: {
-      flex: 1,
-      minWidth: 0,
-      textAlign: 'center',
-      background: 'var(--bg-input)',
-      border: '1px solid var(--border)',
-      color: 'var(--text-primary)',
-      borderRadius: 'var(--radius-md)',
-      padding: '10px',
-      fontSize: 'var(--fs-lg)',
-      fontWeight: 'var(--fw-bold)',
-      outline: 'none',
-      transition: 'border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out)',
-    },
-    phoneInput: {
-      width: '100%',
-      background: 'var(--bg-input)',
-      border: '1px solid var(--border)',
-      color: 'var(--text-primary)',
-      borderRadius: 'var(--radius-md)',
-      padding: '12px 14px',
-      fontSize: 'var(--fs-base)',
-      outline: 'none',
-      transition: 'border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out)',
-      marginBottom: 'var(--sp-3)',
-      fontFamily: 'var(--font-body)',
-    },
-    phoneInputFocus: {
-      borderColor: 'var(--brand-2)',
-      boxShadow: '0 0 0 3px rgba(234, 93, 11, 0.18)',
-    },
-    depositBtn: {
-      width: '100%',
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 'var(--sp-2)',
-      border: 'none',
-      borderRadius: 'var(--radius-md)',
-      padding: '16px var(--sp-6)',
-      fontWeight: 'var(--fw-semibold)',
-      fontSize: 'var(--fs-lg)',
-      cursor: 'pointer',
-      background: 'var(--brand-gradient)',
-      color: 'var(--text-on-brand)',
-      boxShadow: 'var(--shadow-brand)',
-      transition: 'transform var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out)',
-      opacity: 1,
-    },
-    depositBtnDisabled: {
-      opacity: 0.6,
-      cursor: 'not-allowed',
-    },
-    withdrawalBtn: {
-      width: '100%',
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 'var(--sp-2)',
-      border: 'none',
-      borderRadius: 'var(--radius-md)',
-      padding: '16px var(--sp-6)',
-      fontWeight: 'var(--fw-semibold)',
-      fontSize: 'var(--fs-lg)',
-      cursor: 'pointer',
-      background: 'var(--red)',
-      color: '#fff',
-      boxShadow: '0 8px 20px rgba(239, 68, 68, 0.35)',
-      transition: 'transform var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out)',
-      opacity: 1,
-    },
-    withdrawalBtnDisabled: {
-      opacity: 0.6,
-      cursor: 'not-allowed',
-    },
-    quickAmounts: {
-      display: 'grid',
-      gridTemplateColumns: 'repeat(4, 1fr)',
-      gap: 'var(--sp-2)',
-      marginBottom: 'var(--sp-3)',
-    },
-    quickAmountBtn: {
-      padding: '8px',
-      borderRadius: 'var(--radius-md)',
-      fontSize: 'var(--fs-sm)',
-      fontWeight: 'var(--fw-semibold)',
-      border: '1px solid var(--border-subtle)',
-      background: 'var(--bg-panel-alt)',
-      color: 'var(--text-secondary)',
-      cursor: 'pointer',
-      transition: 'all var(--dur-fast) var(--ease-out)',
-    },
-    quickAmountBtnActive: {
-      background: 'var(--brand-gradient)',
-      color: 'var(--text-on-brand)',
-      borderColor: 'transparent',
-    },
-    tabs: {
-      display: 'flex',
-      gap: 'var(--sp-2)',
-      marginBottom: 'var(--sp-4)',
-      background: 'var(--bg-panel-alt)',
-      borderRadius: 'var(--radius-md)',
-      padding: '3px',
-    },
-    tab: {
-      flex: 1,
-      padding: '10px',
-      textAlign: 'center',
-      borderRadius: 'calc(var(--radius-md) - 3px)',
-      fontSize: 'var(--fs-sm)',
-      fontWeight: 'var(--fw-semibold)',
-      color: 'var(--text-dim)',
-      cursor: 'pointer',
-      transition: 'all var(--dur-fast) var(--ease-out)',
-      border: 'none',
-      background: 'none',
-    },
-    tabActive: {
-      background: 'var(--bg-elevated)',
-      color: 'var(--text-primary)',
-    },
-    statusAlert: {
-      padding: '12px var(--sp-4)',
-      borderRadius: 'var(--radius-md)',
-      fontSize: 'var(--fs-sm)',
-      marginBottom: 'var(--sp-3)',
-      display: 'flex',
-      alignItems: 'center',
-      gap: 'var(--sp-2)',
-    },
-    statusPending: {
-      background: 'var(--blue-chip-tint)',
-      color: 'var(--blue-chip)',
-      border: '1px solid rgba(79, 142, 247, 0.3)',
-    },
-    statusCompleted: {
-      background: 'var(--green-tint)',
-      color: 'var(--green)',
-      border: '1px solid rgba(34, 197, 94, 0.3)',
-    },
-    statusFailed: {
-      background: 'var(--red-tint)',
-      color: 'var(--red)',
-      border: '1px solid rgba(239, 68, 68, 0.3)',
-    },
-    statusTimeout: {
-      background: 'var(--gold-tint)',
-      color: 'var(--gold)',
-      border: '1px solid rgba(255, 181, 71, 0.3)',
-    },
-    spinner: {
-      width: '20px',
-      height: '20px',
-      border: '3px solid rgba(255,255,255,0.3)',
-      borderTopColor: '#fff',
-      borderRadius: 'var(--radius-circle)',
-      animation: 'spin 0.8s linear infinite',
-    },
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (busy) return;
+    return isDeposit ? handleDeposit() : handleWithdrawal();
   };
 
-  const quickAmounts = [100, 250, 500, 1000];
-
-  const getStatusStyle = () => {
-    if (!wallet.depositStatus) return null;
-    const status = wallet.depositStatus.status;
-    if (status === "PENDING") return styles.statusPending;
-    if (status === "COMPLETED") return styles.statusCompleted;
-    if (status === "FAILED") return styles.statusFailed;
-    if (status === "TIMEOUT") return styles.statusTimeout;
-    return styles.statusPending;
-  };
-
-  const getStatusIcon = () => {
-    const status = wallet.depositStatus?.status;
-    if (status === "PENDING") {
-      return (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <circle cx="12" cy="12" r="10"/>
-          <polyline points="12 6 12 12 16 14"/>
-        </svg>
-      );
-    }
-    if (status === "COMPLETED") {
-      return (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-          <polyline points="22 4 12 14.01 9 11.01"/>
-        </svg>
-      );
-    }
-    if (status === "FAILED" || status === "TIMEOUT") {
-      return (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <circle cx="12" cy="12" r="10"/>
-          <line x1="15" y1="9" x2="9" y2="15"/>
-          <line x1="9" y1="9" x2="15" y2="15"/>
-        </svg>
-      );
-    }
-    return null;
-  };
+  const status = wallet.depositStatus;
 
   return (
-    <div style={styles.page}>
-      <div style={styles.pageHeader}>
-        <div style={styles.pageHeaderIcon}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <rect x="2" y="5" width="20" height="14" rx="2" ry="2"/>
-            <line x1="2" y1="10" x2="22" y2="10"/>
-          </svg>
-        </div>
-        <h1 style={styles.pageHeaderTitle}>Wallet</h1>
-      </div>
+    <div style={s.page}>
+      <h1 style={s.title}>Wallet</h1>
 
-      {/* Balance Card */}
-      <div style={styles.card}>
+      {/* Balance */}
+      <div style={{ ...s.card, ...s.balanceBox }}>
         <WalletBalance />
       </div>
 
-      {/* Deposit/Withdraw Tabs */}
-      <div style={styles.card}>
-        <div style={styles.tabs}>
-          <button
-            style={{
-              ...styles.tab,
-              ...(!showWithdraw ? styles.tabActive : {}),
-            }}
-            onClick={() => setShowWithdraw(false)}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ display: 'inline', marginRight: '6px', verticalAlign: 'middle' }}>
-              <polyline points="7 13 12 18 17 13"/>
-              <polyline points="7 5 12 10 17 5"/>
-            </svg>
-            Deposit
-          </button>
-          <button
-            style={{
-              ...styles.tab,
-              ...(showWithdraw ? styles.tabActive : {}),
-            }}
-            onClick={() => setShowWithdraw(true)}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ display: 'inline', marginRight: '6px', verticalAlign: 'middle' }}>
-              <polyline points="7 11 12 6 17 11"/>
-              <polyline points="7 19 12 14 17 19"/>
-            </svg>
-            Withdraw
-          </button>
-        </div>
-
-        {/* Status Alert */}
-        {wallet.depositStatus && (
-          <div style={{...styles.statusAlert, ...getStatusStyle()}}>
-            {getStatusIcon()}
-            {wallet.depositStatus.message}
-          </div>
-        )}
-
-        {/* Phone Number Input (only for deposit) */}
-        {!showWithdraw && (
-          <input
-            type="tel"
-            style={styles.phoneInput}
-            placeholder="Phone Number (e.g., 0712345678)"
-            value={phoneNumber}
-            onChange={(e) => setPhoneNumber(e.target.value)}
-            onFocus={(e) => {
-              e.target.style.borderColor = 'var(--brand-2)';
-              e.target.style.boxShadow = '0 0 0 3px rgba(234, 93, 11, 0.18)';
-            }}
-            onBlur={(e) => {
-              e.target.style.borderColor = 'var(--border)';
-              e.target.style.boxShadow = 'none';
-            }}
-          />
-        )}
-
-        {/* Quick Amounts */}
-        <div style={styles.quickAmounts}>
-          {quickAmounts.map((q) => (
+      {/* Deposit / Withdraw */}
+      <div style={s.card}>
+        <div style={s.tabList} role="tablist" aria-label="Wallet actions">
+          {TABS.map((t) => (
             <button
-              key={q}
-              style={{
-                ...styles.quickAmountBtn,
-                ...(amount === q ? styles.quickAmountBtnActive : {}),
-              }}
-              onClick={() => setAmount(q)}
+              key={t.id}
+              type="button"
+              role="tab"
+              id={`tab-${t.id}`}
+              aria-selected={tab === t.id}
+              aria-controls="wallet-panel"
+              style={s.tab(tab === t.id)}
+              onClick={() => switchTab(t.id)}
             >
-              KSh {q}
+              {t.label}
             </button>
           ))}
         </div>
 
-        {/* Amount Control */}
-        <div style={styles.amountControl}>
-          <button 
-            style={styles.amountBtn} 
-            onClick={() => setAmount((a) => Math.max(10, a - 100))}
-            onMouseEnter={(e) => e.currentTarget.style.background = 'var(--bg-hover)'}
-            onMouseLeave={(e) => e.currentTarget.style.background = 'var(--bg-panel-alt)'}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="5" y1="12" x2="19" y2="12"/>
-            </svg>
-          </button>
-          <input
-            type="number"
-            style={styles.amountInput}
-            value={amount}
-            onChange={(e) => setAmount(Number(e.target.value))}
-            min="10"
-            onFocus={(e) => {
-              e.target.style.borderColor = 'var(--brand-2)';
-              e.target.style.boxShadow = '0 0 0 3px rgba(234, 93, 11, 0.18)';
-            }}
-            onBlur={(e) => {
-              e.target.style.borderColor = 'var(--border)';
-              e.target.style.boxShadow = 'none';
-            }}
-          />
-          <button 
-            style={styles.amountBtn} 
-            onClick={() => setAmount((a) => a + 100)}
-            onMouseEnter={(e) => e.currentTarget.style.background = 'var(--bg-hover)'}
-            onMouseLeave={(e) => e.currentTarget.style.background = 'var(--bg-panel-alt)'}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="12" y1="5" x2="12" y2="19"/>
-              <line x1="5" y1="12" x2="19" y2="12"/>
-            </svg>
-          </button>
-        </div>
+        <form
+          id="wallet-panel"
+          role="tabpanel"
+          aria-labelledby={`tab-${tab}`}
+          style={s.panel}
+          onSubmit={handleSubmit}
+          noValidate
+        >
+          {error && <p style={s.message("error")} role="alert">{error}</p>}
 
-        {/* Action Button */}
-        {!showWithdraw ? (
-          <button 
-            style={{
-              ...styles.depositBtn,
-              ...(wallet.isProcessingDeposit ? styles.depositBtnDisabled : {}),
-            }}
-            onClick={handleDeposit}
-            disabled={wallet.isProcessingDeposit}
-          >
-            {wallet.isProcessingDeposit ? (
-              <>
-                <div style={styles.spinner} />
-                Processing...
-              </>
-            ) : (
-              <>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="7 13 12 18 17 13"/>
-                  <polyline points="7 5 12 10 17 5"/>
-                </svg>
-                Deposit KSh {amount}
-              </>
-            )}
+          {status?.message && (
+            <p style={s.message(statusKind(status.status))} role="status">
+              {status.message}
+            </p>
+          )}
+
+          {isDeposit && (
+            <div style={s.field}>
+              <label htmlFor="wallet-phone" style={s.label}>M-Pesa phone number</label>
+              <input
+                id="wallet-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="0712345678"
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                onFocus={() => setFocused("phone")}
+                onBlur={() => setFocused("")}
+                style={s.input(focused === "phone")}
+              />
+              <p style={s.hint}>You will get an M-Pesa prompt on this number.</p>
+            </div>
+          )}
+
+          <div style={s.field}>
+            <label htmlFor="wallet-amount" style={s.label}>Amount (KSh)</label>
+            <input
+              id="wallet-amount"
+              type="number"
+              inputMode="numeric"
+              min={isDeposit ? MIN_DEPOSIT : MIN_WITHDRAWAL}
+              value={amount}
+              onChange={(e) => setAmount(Number(e.target.value))}
+              onFocus={() => setFocused("amount")}
+              onBlur={() => setFocused("")}
+              style={s.input(focused === "amount")}
+            />
+            <p style={s.hint}>
+              {isDeposit
+                ? `Minimum deposit is KSh ${MIN_DEPOSIT}.`
+                : `Minimum withdrawal is KSh ${MIN_WITHDRAWAL}.`}
+            </p>
+
+            <div style={s.quickGrid}>
+              {QUICK_AMOUNTS.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  style={s.quickBtn(amount === q)}
+                  onClick={() => setAmount(q)}
+                >
+                  {q.toLocaleString()}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button type="submit" style={s.submit(busy)} disabled={busy}>
+            {busy
+              ? "Processing..."
+              : `${isDeposit ? "Deposit" : "Withdraw"} KSh ${Number(amount || 0).toLocaleString()}`}
           </button>
-        ) : (
-          <button 
-            style={{
-              ...styles.withdrawalBtn,
-              ...(wallet.isProcessingDeposit ? styles.withdrawalBtnDisabled : {}),
-            }}
-            onClick={handleWithdrawal}
-            disabled={wallet.isProcessingDeposit}
-          >
-            {wallet.isProcessingDeposit ? (
-              <>
-                <div style={styles.spinner} />
-                Processing...
-              </>
-            ) : (
-              <>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="7 11 12 6 17 11"/>
-                  <polyline points="7 19 12 14 17 19"/>
-                </svg>
-                Withdraw KSh {amount}
-              </>
-            )}
-          </button>
-        )}
+        </form>
       </div>
     </div>
   );

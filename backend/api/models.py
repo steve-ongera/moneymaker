@@ -17,7 +17,7 @@ from django.db import models
 
 
 class User(AbstractUser):
-    email = models.EmailField(unique=True)
+    email = models.EmailField(unique=True, null=True, blank=True)   # players no longer have one
     phone_number = models.CharField(max_length=20, unique=True, null=True, blank=True)
     is_verified = models.BooleanField(default=False)
 
@@ -56,6 +56,32 @@ class AdminOTP(models.Model):
         return timezone.now() > self.expires_at
  
 
+class PasswordResetOTP(models.Model):
+    """6-digit WhatsApp code for the forgot-password flow. Only the hash is stored."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="password_reset_otps")
+    code_hash = models.CharField(max_length=128)
+    reset_token = models.CharField(max_length=64, unique=True)
+    is_used = models.BooleanField(default=False)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["reset_token"]),
+            models.Index(fields=["user", "created_at"]),
+        ]
+
+    def __str__(self):
+        return f"PasswordResetOTP for {self.user.username} (used={self.is_used})"
+
+    @property
+    def is_expired(self):
+        from django.utils import timezone
+        return timezone.now() > self.expires_at
+
+    
 # ============================================================
 # Wallet
 # ============================================================

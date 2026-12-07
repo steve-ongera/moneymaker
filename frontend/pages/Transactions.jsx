@@ -1,189 +1,184 @@
 //pages/Transactions.jsx
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useWallet } from "../hooks/useWallet.js";
 import TransactionList from "../components/TransactionList.jsx";
 
+const FILTERS = [
+  { id: "all", label: "All" },
+  { id: "deposit", label: "Deposits" },
+  { id: "withdrawal", label: "Withdrawals" },
+  { id: "bet", label: "Bets" },
+  { id: "win", label: "Wins" },
+];
+
+const CREDIT_TYPES = ["credit", "deposit", "win"];
+const DEBIT_TYPES = ["debit", "withdrawal", "bet"];
+
+const typeOf = (t) => String(t?.type || "").toLowerCase();
+
+/* ---------------- Inline styles ---------------- */
+
+const s = {
+  page: {
+    maxWidth: 900,
+    margin: "0 auto",
+    padding: "8px 0 32px",
+  },
+  title: {
+    margin: "0 0 16px",
+    fontSize: "1.6rem",
+    fontWeight: 700,
+    color: "var(--text-primary)",
+  },
+
+  // summary
+  stats: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
+    gap: 12,
+    marginBottom: 16,
+  },
+  stat: {
+    background: "var(--bg-panel)",
+    border: "1px solid var(--border-subtle)",
+    borderRadius: 12,
+    padding: "14px 16px",
+  },
+  statLabel: {
+    display: "block",
+    marginBottom: 4,
+    fontSize: "0.8rem",
+    color: "var(--text-dim)",
+  },
+  statValue: (color) => ({
+    fontSize: "1.35rem",
+    fontWeight: 700,
+    color: color || "var(--text-primary)",
+    fontVariantNumeric: "tabular-nums",
+  }),
+
+  // tabs
+  tabList: {
+    display: "flex",
+    gap: 4,
+    borderBottom: "1px solid var(--border-subtle)",
+    marginBottom: 16,
+    overflowX: "auto",
+  },
+  tab: (active) => ({
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 8,
+    padding: "12px 16px",
+    background: active ? "rgba(255, 255, 255, 0.04)" : "transparent",
+    border: "none",
+    borderBottom: `3px solid ${active ? "var(--brand-2)" : "transparent"}`,
+    marginBottom: -1,
+    color: active ? "var(--text-primary)" : "var(--text-dim)",
+    fontSize: "0.9rem",
+    fontWeight: active ? 700 : 500,
+    whiteSpace: "nowrap",
+    cursor: "pointer",
+  }),
+  count: (active) => ({
+    minWidth: 22,
+    padding: "1px 7px",
+    borderRadius: 6,
+    background: active ? "rgba(234, 93, 11, 0.2)" : "var(--bg-panel-alt)",
+    color: active ? "var(--text-primary)" : "var(--text-dim)",
+    fontSize: "0.75rem",
+    fontWeight: 600,
+    textAlign: "center",
+  }),
+};
+
 export default function Transactions() {
   const { transactions, loading, refreshTransactions } = useWallet();
+  const [filter, setFilter] = useState("all");
 
   useEffect(() => {
     refreshTransactions();
   }, [refreshTransactions]);
 
-  // Inline styles
-  const styles = {
-    page: {
-      maxWidth: 'var(--content-max)',
-      margin: '0 auto',
-      padding: 'var(--sp-4) 0',
-    },
-    pageHeader: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: 'var(--sp-3)',
-      marginBottom: 'var(--sp-5)',
-    },
-    pageHeaderIcon: {
-      width: '40px',
-      height: '40px',
-      borderRadius: 'var(--radius-md)',
-      background: 'var(--brand-gradient)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      color: '#fff',
-      fontSize: 'var(--fs-xl)',
-    },
-    pageHeaderTitle: {
-      fontSize: 'var(--fs-2xl)',
-      fontWeight: 'var(--fw-bold)',
-      margin: 0,
-    },
-    statsBar: {
-      display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-      gap: 'var(--sp-3)',
-      marginBottom: 'var(--sp-5)',
-    },
-    statCard: {
-      background: 'var(--bg-panel)',
-      border: '1px solid var(--border-subtle)',
-      borderRadius: 'var(--radius-md)',
-      padding: 'var(--sp-3) var(--sp-4)',
-      textAlign: 'center',
-    },
-    statValue: {
-      fontFamily: 'var(--font-display)',
-      fontSize: 'var(--fs-xl)',
-      fontWeight: 'var(--fw-bold)',
-      color: 'var(--text-primary)',
-    },
-    statValueGreen: {
-      color: 'var(--green)',
-    },
-    statValueRed: {
-      color: 'var(--red)',
-    },
-    statLabel: {
-      fontSize: 'var(--fs-xs)',
-      color: 'var(--text-dim)',
-      display: 'block',
-      marginTop: 'var(--sp-1)',
-    },
-    filterBar: {
-      display: 'flex',
-      gap: 'var(--sp-2)',
-      marginBottom: 'var(--sp-4)',
-      flexWrap: 'wrap',
-    },
-    filterButton: {
-      padding: '6px 16px',
-      borderRadius: 'var(--radius-pill)',
-      fontSize: 'var(--fs-xs)',
-      fontWeight: 'var(--fw-semibold)',
-      border: '1px solid var(--border-subtle)',
-      background: 'transparent',
-      color: 'var(--text-dim)',
-      cursor: 'pointer',
-      transition: 'all var(--dur-fast) var(--ease-out)',
-    },
-    filterButtonActive: {
-      background: 'var(--brand-gradient)',
-      color: 'var(--text-on-brand)',
-      borderColor: 'transparent',
-    },
-  };
+  const list = useMemo(() => transactions || [], [transactions]);
 
-  // Calculate stats from transactions
-  const totalTransactions = transactions?.length || 0;
-  const totalCredits = transactions?.filter(t => t.type === 'credit' || t.type === 'deposit' || t.type === 'win')
-    .reduce((sum, t) => sum + Number(t.amount || 0), 0);
-  const totalDebits = transactions?.filter(t => t.type === 'debit' || t.type === 'withdrawal' || t.type === 'bet')
-    .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+  // Summary and tab counts use ALL transactions; the list shows the selected tab
+  const { totalCredits, totalDebits, counts } = useMemo(() => {
+    const sum = (types) =>
+      list
+        .filter((t) => types.includes(typeOf(t)))
+        .reduce((acc, t) => acc + Number(t.amount || 0), 0);
+
+    const byType = (id) => list.filter((t) => typeOf(t) === id).length;
+
+    return {
+      totalCredits: sum(CREDIT_TYPES),
+      totalDebits: sum(DEBIT_TYPES),
+      counts: {
+        all: list.length,
+        deposit: byType("deposit"),
+        withdrawal: byType("withdrawal"),
+        bet: byType("bet"),
+        win: byType("win"),
+      },
+    };
+  }, [list]);
+
   const netBalance = totalCredits - totalDebits;
 
-  return (
-    <div style={styles.page}>
-      <div style={styles.pageHeader}>
-        <div style={styles.pageHeaderIcon}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-            <polyline points="14 2 14 8 20 8"/>
-            <line x1="16" y1="13" x2="8" y2="13"/>
-            <line x1="16" y1="17" x2="8" y2="17"/>
-            <polyline points="10 9 9 9 8 9"/>
-          </svg>
-        </div>
-        <h1 style={styles.pageHeaderTitle}>Transactions</h1>
-      </div>
+  const visible = useMemo(
+    () => (filter === "all" ? list : list.filter((t) => typeOf(t) === filter)),
+    [list, filter]
+  );
 
-      {/* Stats Bar */}
-      {!loading && transactions?.length > 0 && (
-        <div style={styles.statsBar}>
-          <div style={styles.statCard}>
-            <div style={styles.statValue}>{totalTransactions}</div>
-            <span style={styles.statLabel}>Total Transactions</span>
+  return (
+    <div style={s.page}>
+      <h1 style={s.title}>Transactions</h1>
+
+      {/* Summary */}
+      {!loading && list.length > 0 && (
+        <div style={s.stats}>
+          <div style={s.stat}>
+            <span style={s.statLabel}>Transactions</span>
+            <span style={s.statValue()}>{list.length}</span>
           </div>
-          <div style={styles.statCard}>
-            <div style={{...styles.statValue, ...styles.statValueGreen}}>
-              +{totalCredits.toFixed(2)}
-            </div>
-            <span style={styles.statLabel}>Total Credits</span>
+          <div style={s.stat}>
+            <span style={s.statLabel}>Total credits</span>
+            <span style={s.statValue("var(--green)")}>+{totalCredits.toFixed(2)}</span>
           </div>
-          <div style={styles.statCard}>
-            <div style={{...styles.statValue, ...styles.statValueRed}}>
-              -{totalDebits.toFixed(2)}
-            </div>
-            <span style={styles.statLabel}>Total Debits</span>
+          <div style={s.stat}>
+            <span style={s.statLabel}>Total debits</span>
+            <span style={s.statValue("var(--red)")}>-{totalDebits.toFixed(2)}</span>
           </div>
-          <div style={styles.statCard}>
-            <div style={{
-              ...styles.statValue,
-              ...(netBalance >= 0 ? styles.statValueGreen : styles.statValueRed)
-            }}>
-              {netBalance >= 0 ? '+' : ''}{netBalance.toFixed(2)}
-            </div>
-            <span style={styles.statLabel}>Net Balance</span>
+          <div style={s.stat}>
+            <span style={s.statLabel}>Net</span>
+            <span style={s.statValue(netBalance >= 0 ? "var(--green)" : "var(--red)")}>
+              {netBalance >= 0 ? "+" : ""}
+              {netBalance.toFixed(2)}
+            </span>
           </div>
         </div>
       )}
 
-      {/* Filter Bar */}
-      <div style={styles.filterBar}>
-        <button 
-          style={{...styles.filterButton, ...styles.filterButtonActive}}
-          onClick={() => {}}
-        >
-          All
-        </button>
-        <button 
-          style={styles.filterButton}
-          onClick={() => {}}
-        >
-          Deposits
-        </button>
-        <button 
-          style={styles.filterButton}
-          onClick={() => {}}
-        >
-          Withdrawals
-        </button>
-        <button 
-          style={styles.filterButton}
-          onClick={() => {}}
-        >
-          Bets
-        </button>
-        <button 
-          style={styles.filterButton}
-          onClick={() => {}}
-        >
-          Wins
-        </button>
+      {/* Filter tabs */}
+      <div style={s.tabList} role="tablist" aria-label="Filter transactions">
+        {FILTERS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            role="tab"
+            aria-selected={filter === f.id}
+            style={s.tab(filter === f.id)}
+            onClick={() => setFilter(f.id)}
+          >
+            {f.label}
+            {!loading && <span style={s.count(filter === f.id)}>{counts[f.id]}</span>}
+          </button>
+        ))}
       </div>
 
-      {/* Transaction List */}
-      <TransactionList transactions={transactions} loading={loading} />
+      {/* List */}
+      <TransactionList transactions={visible} loading={loading} />
     </div>
   );
 }

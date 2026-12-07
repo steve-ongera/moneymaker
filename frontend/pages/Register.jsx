@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.js";
 import logoImg from "../src/assets/betpesa.jpg";
 import {
-  MailIcon,
   LockIcon,
   PhoneIcon,
   EyeIcon,
@@ -12,14 +11,13 @@ import {
 import { formatError } from "../utils/formatError.js";
 import "../styles/auth.css";
 
-const PHONE_RE = /^\+?\d{9,15}$/;
+// Kenyan mobile: 07xx / 01xx, 7xx / 1xx, 2547xx / 2541xx, +2547xx / +2541xx
+const PHONE_RE = /^(?:\+?254|0)?[17]\d{8}$/;
 
 export default function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({
-    email: "", phone_number: "", password: "", password2: "",
-  });
+  const [form, setForm] = useState({ phone_number: "", password: "", password2: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [showPassword2, setShowPassword2] = useState(false);
   const [error, setError] = useState("");
@@ -27,15 +25,17 @@ export default function Register() {
 
   const update = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
 
+  const cleanPhone = () => form.phone_number.replace(/[\s-]/g, "");
+
   const validate = () => {
+    if (!PHONE_RE.test(cleanPhone())) {
+      return "Enter a valid phone number, e.g. 0712 345 678.";
+    }
     if (form.password.length < 8) {
       return "Password must be at least 8 characters.";
     }
     if (form.password !== form.password2) {
       return "Passwords do not match.";
-    }
-    if (form.phone_number && !PHONE_RE.test(form.phone_number)) {
-      return "Enter a valid phone number";
     }
     return "";
   };
@@ -52,7 +52,11 @@ export default function Register() {
 
     setSubmitting(true);
     try {
-      await register(form);
+      await register({
+        phone_number: cleanPhone(),
+        password: form.password,
+        password2: form.password2,
+      });
       navigate("/play");
     } catch (err) {
       setError(formatError(err, "Registration failed."));
@@ -71,31 +75,18 @@ export default function Register() {
         {error && <div className="bp-alert" role="alert">{error}</div>}
 
         <div className="bp-field">
-          <span className="bp-field-icon"><MailIcon /></span>
-          <input
-            id="email"
-            type="email"
-            className="bp-input"
-            value={form.email}
-            onChange={update("email")}
-            required
-            autoFocus
-            autoComplete="email"
-            placeholder="Email address"
-            aria-label="Email address"
-          />
-        </div>
-
-        <div className="bp-field">
           <span className="bp-field-icon"><PhoneIcon /></span>
           <input
             id="phone"
             type="tel"
+            inputMode="tel"
             className="bp-input"
             value={form.phone_number}
             onChange={update("phone_number")}
+            required
+            autoFocus
             autoComplete="tel"
-            placeholder="Phone number (e.g. +254712345678)"
+            placeholder="Phone number (e.g. 0712 345 678)"
             aria-label="Phone number"
           />
         </div>
@@ -163,8 +154,6 @@ export default function Register() {
             </>
           )}
         </button>
-
-        <div className="bp-divider">or</div>
 
         <p className="bp-switch">
           Already have an account? <Link to="/login" className="bp-link">Sign in</Link>

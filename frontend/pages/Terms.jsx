@@ -100,12 +100,11 @@ export default function Terms() {
           <span style={styles.highlight}> 18 years old</span> and a resident of 
           <span style={styles.highlight}> Kenya</span> with a valid 
           <span style={styles.highlight}> M-Pesa</span> account. Our game is provably fair 
-          — the crash multiplier is determined by a cryptographically secure algorithm using 
-          server seed, client seed, and nonce, which you can verify every round. 
+           the crash multiplier is determined by a cryptographically secure algorithm.
           <span style={styles.highlight}> Deposits</span> are instant via M-Pesa STK push 
           (minimum KSh 20), and <span style={styles.highlight}> withdrawals</span> are processed 
           manually (minimum KSh 100, up to 24 hours). We are committed to 
-          <span style={styles.highlight}> responsible gaming</span> — set limits, take breaks, 
+          <span style={styles.highlight}> responsible gaming</span>  set limits, take breaks, 
           and never chase losses. Prohibited activities include underage gambling, fraud, 
           multiple accounts, bots, and platform abuse. We collect your data in accordance with 
           <span style={styles.highlight}> Kenya's Data Protection Act (2019)</span> and never 

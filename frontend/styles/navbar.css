@@ -1,0 +1,177 @@
+/* ==========================================================================
+   SITE NAVBAR (all pages except /play, which keeps the game header)
+   Prefixed `nb-` so it never clashes with the older .navbar-* rules.
+   ========================================================================== */
+
+.nb {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky, 20);
+  height: var(--navbar-h, 60px);
+  display: flex;
+  align-items: center;
+  background: rgba(21, 22, 31, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-subtle, #2c2e3f);
+}
+
+.nb-inner {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.nb-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---- Hamburger (opens the drawer; hidden on desktop) -------------------------- */
+
+.nb-menu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  color: var(--text-secondary, #b7b9cc);
+  transition: background 120ms ease, color 120ms ease;
+}
+.nb-menu:hover { background: var(--bg-hover, #2c2d3e); color: #ffffff; }
+
+/* ---- Brand --------------------------------------------------------------------- */
+
+.nb-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display, "Segoe UI", sans-serif);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.nb-brand img {
+  display: block;
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+.nb-brand span {
+  background: var(--brand-gradient, linear-gradient(135deg, #ff7a2e, #ea5d0b));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ---- Links (desktop) --------------------------------------------------------------- */
+
+.nb-links {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+.nb-links a {
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--text-dim, #8a8ca3);
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: background 120ms ease, color 120ms ease;
+}
+.nb-links a:hover { color: #ffffff; background: var(--bg-hover, #2c2d3e); }
+.nb-links a.active {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+  font-weight: 600;
+}
+
+/* ---- Right side ------------------------------------------------------------------------ */
+
+.nb-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.nb-balance {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  height: 38px;
+  padding: 0 12px;
+  align-items: center;
+  border-radius: 8px;
+  background: var(--bg-panel-alt, #232434);
+  border: 1px solid var(--border-subtle, #2c2e3f);
+  color: var(--green, #22c55e);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.nb-balance small {
+  color: var(--text-dim, #8a8ca3);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.nb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 120ms ease, background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.nb-btn-primary {
+  background: var(--brand-gradient, linear-gradient(135deg, #ff7a2e, #ea5d0b));
+  color: #ffffff;
+}
+.nb-btn-primary:hover { filter: brightness(1.1); }
+.nb-btn-ghost {
+  background: transparent;
+  border-color: var(--border-strong, #4a4c62);
+  color: var(--text-secondary, #b7b9cc);
+}
+.nb-btn-ghost:hover { color: #ffffff; border-color: var(--text-dim, #8a8ca3); }
+
+/* logout lives in the drawer on small screens */
+.nb-logout { display: none; }
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (min-width: 1024px) {
+  .nb-menu { display: none; }
+  .nb-links { display: flex; }
+  .nb-logout { display: inline-flex; }
+}
+
+@media (max-width: 480px) {
+  .nb-inner { padding: 0 12px; gap: 8px; }
+  .nb-btn { padding: 0 12px; }
+  .nb-balance small { display: none; }
+}
+
+@media (max-width: 360px) {
+  .nb-brand span { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-menu, .nb-links a, .nb-btn { transition: none; }
+}

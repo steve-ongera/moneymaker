@@ -3,11 +3,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.js";
 import logoImg from "../src/assets/betpesa.jpg";
 import {
-  MailIcon,
+  PhoneIcon,
   LockIcon,
   EyeIcon,
   ArrowIcon,
-  GoogleIcon,
 } from "../components/AuthIcons.jsx";
 import { formatError } from "../utils/formatError.js";
 import "../styles/auth.css";
@@ -15,7 +14,7 @@ import "../styles/auth.css";
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
@@ -27,18 +26,13 @@ export default function Login() {
     setError("");
     setSubmitting(true);
     try {
-      await login(email, password);
+      await login(phone.replace(/[\s-]/g, ""), password);
       navigate("/play");
     } catch (err) {
-      setError(formatError(err, "Login failed. Check your credentials."));
+      setError(formatError(err, "Login failed. Check your phone number and password."));
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const handleGoogle = () => {
-    // TODO: wire up Google OAuth once the backend endpoint exists.
-    setError("Google sign-in isn't available yet.");
   };
 
   return (
@@ -51,18 +45,19 @@ export default function Login() {
         {error && <div className="bp-alert" role="alert">{error}</div>}
 
         <div className="bp-field">
-          <span className="bp-field-icon"><MailIcon /></span>
+          <span className="bp-field-icon"><PhoneIcon /></span>
           <input
-            id="login-email"
-            type="email"
+            id="login-phone"
+            type="tel"
+            inputMode="tel"
             className="bp-input"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
             required
             autoFocus
-            autoComplete="email"
-            placeholder="Email address"
-            aria-label="Email address"
+            autoComplete="tel"
+            placeholder="Phone number (e.g. 0712 345 678)"
+            aria-label="Phone number"
           />
         </div>
 
@@ -115,18 +110,11 @@ export default function Login() {
             </>
           )}
         </button>
-
+        <br></br>
         <p className="bp-terms">
           By signing in, you confirm that you are at least 18 years old and agree to our{" "}
           <Link to="/terms" className="bp-link">Terms &amp; Conditions</Link>.
         </p>
-
-        <div className="bp-divider">or</div>
-
-        <button type="button" className="bp-btn-google" onClick={handleGoogle}>
-          <GoogleIcon />
-          Continue with Google
-        </button>
 
         <p className="bp-switch">
           Don&apos;t have an account? <Link to="/register" className="bp-link">Register</Link>
