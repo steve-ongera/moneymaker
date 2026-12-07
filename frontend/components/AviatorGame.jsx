@@ -57,7 +57,10 @@ export default function AviatorGame() {
         </div>
 
         <div className="game-stage">
-          <div className="game-status-label">{STATUS_LABEL[status] || "Loading..."}</div>
+          {/* UI only: no status text over the plane while flying */}
+          {!running && (
+            <div className="game-status-label">{STATUS_LABEL[status] || "Loading..."}</div>
+          )}
 
           <div className="game-stage-grid" aria-hidden="true" />
 

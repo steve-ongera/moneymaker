@@ -2723,3 +2723,123 @@ body:has(.game-header) .notification-stack {
 .game-menu-link svg { width: 18px; height: 18px; flex-shrink: 0; stroke: var(--text-dim); }
 .game-menu-link.danger { color: #ff9aa2; }
 .game-menu-link.danger svg { stroke: #ff9aa2; }
+
+
+/* ==========================================================================
+   26. BETNARE-MATCH: STAGE, PLANE, TRAIL, MULTIPLIER (UI only)
+   Keep this block LAST in the file.
+   ========================================================================== */
+
+/* ---- Stage: near-black sky, fine rays, purple glow behind the multiplier -- */
+.game-stage {
+  background: #07070a;
+  border-color: #1c1c22;
+  border-radius: var(--radius-xl);
+}
+.game-stage::before {
+  background: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    rgba(255, 255, 255, 0.05) 0deg 4deg,
+    transparent 4deg 8deg
+  );
+}
+.game-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    55% 75% at 50% 52%,
+    rgba(122, 32, 170, 0.55) 0%,
+    rgba(70, 16, 110, 0.32) 45%,
+    transparent 78%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ---- Multiplier: bigger, heavier ------------------------------------------ */
+.multiplier {
+  font-family: var(--font-body);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-size: clamp(3rem, 6.2vw, 7.5rem);
+}
+@media (max-width: 767px) {
+  .multiplier { font-size: clamp(2.5rem, 14vw, 4.5rem); }
+}
+
+/* ---- Trail: constant-thickness line, solid crimson fill ------------------- */
+.trail-line {
+  stroke: #ff1744;
+  stroke-width: 4px;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+}
+.trail-line.trail-active { opacity: 1; }
+@media (max-width: 767px) { .trail-line { stroke-width: 3px; } }
+
+.trail-stop-top    { stop-color: #a3122f; stop-opacity: 0.78; }
+.trail-stop-mid    { stop-color: #8c1128; stop-opacity: 0.72; }
+.trail-stop-bottom { stop-color: #6f0d22; stop-opacity: 0.68; }
+
+/* ---- Plane: much bigger, positioned from its centre ----------------------- */
+.plane-icon {
+  width: clamp(96px, 17%, 260px);
+  height: auto;
+  aspect-ratio: 1 / 1;
+  left: calc(var(--plane-x) * 100%);
+  bottom: calc(var(--plane-y) * 100%);
+}
+
+/* gentle hover once it is flying */
+.plane-sprite.plane-flying { animation: plane-hover 2.6s ease-in-out infinite; }
+@keyframes plane-hover {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+/* crash: the plane flies off to the right instead of falling */
+.plane-icon.plane-crashed {
+  animation: plane-flyaway 0.9s ease-in forwards;
+}
+.plane-icon.plane-crashed .plane-sprite { filter: none; }
+@keyframes plane-flyaway {
+  0%   { transform: translate(-50%, 50%) scale(var(--plane-scale, 1)); opacity: 1; }
+  100% { transform: translate(280%, -10%) scale(var(--plane-scale, 1)); opacity: 0; }
+}
+
+/* ---- Bet panel uses the full width of the game column -------------------- */
+@media (min-width: 1024px) {
+  .betting-panel-wrap { max-width: none; }
+}
+
+/* ---- Participants: pill rows, flat green for cashed-out ------------------- */
+.round-participant { border-radius: var(--radius-pill); }
+.round-participant-cashed_out {
+  background: #2c4d14;
+  border-color: transparent;
+}
+
+/* ---- Countdown bar: red like the trail ------------------------------------ */
+.countdown-bar { background: #e5173f; }
+
+
+/* ==========================================================================
+   27. PLANE / TRAIL FINE-TUNING (match Betnare reference). KEEP LAST.
+   ========================================================================== */
+
+/* Trail fill: Betnare's is a richer, near-opaque red (rays don't show through) */
+.trail-stop-top    { stop-color: #b00f2e; stop-opacity: 0.92; }
+.trail-stop-mid    { stop-color: #8a0c25; stop-opacity: 0.92; }
+.trail-stop-bottom { stop-color: #62070f; stop-opacity: 0.92; }
+
+.trail-line { stroke: #f8063f; stroke-width: 5px; }
+@media (max-width: 767px) { .trail-line { stroke-width: 3.5px; } }
+
+/* Plane: a touch smaller, flatter tilt, crimson instead of orange-red */
+.plane-icon { width: clamp(90px, 16%, 240px); }
+.plane-sprite {
+  /* tilt is set in Plane.jsx (PLANE_TILT_DEG) so the trail anchor follows it */
+  filter: hue-rotate(-17deg) brightness(0.94);    /* #ff3b24 -> ~#e5173f */
+}
+.plane-icon.plane-crashed .plane-sprite { filter: hue-rotate(-17deg) brightness(0.94); }

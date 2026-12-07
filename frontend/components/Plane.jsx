@@ -1,12 +1,39 @@
 //components/Plane.jsx
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import planeImg from "../src/assets/plane.png";
 
-const MAX_X = 0.82;
-const MAX_Y = 0.78;
+// Plane CENTRE as a fraction of the stage (0 = left/bottom, 1 = right/top).
+// At 1.00x it sits low-left (slightly cropped by the edge, like Betnare);
+// at full flight it hovers in the upper-right.
+const START_X = 0.065;
+const START_Y = 0.13;
+const END_X = 0.8;
+const END_Y = 0.77;
+
+// The multiplier at which the plane reaches its upper-right "cruise" spot.
+const FULL_FLIGHT_AT = 4;
+
+// ---- Tail anchor ----------------------------------------------------------
+// The trail must end EXACTLY at the bottom of the plane's tail fin. The anchor
+// is measured from the plane's centre, as a fraction of the plane's width
+// (unrotated sprite, y grows downward). Tune these two numbers if the trail
+// ends a little short / long / high / low on your plane.png:
+//   TAIL_FX: how far LEFT of centre the tail fin bottom is   (0.39 = 39% of width)
+//   TAIL_FY: how far BELOW centre the tail fin bottom is     (0.28 = 28% of width)
+const TAIL_FX = 0.39;
+const TAIL_FY = 0.28;
+
+// Tilt of the sprite in degrees (clockwise = less nose-up). Used both to rotate
+// the image and to rotate the tail anchor with it, so they never drift apart.
+const PLANE_TILT_DEG = 8;
+
+// Must match the CSS:  .plane-icon { width: clamp(90px, 16%, 240px) }
+const PLANE_W_FRACTION = 0.16;
+const PLANE_W_MIN = 90;
+const PLANE_W_MAX = 240;
 
 function flightProgress(multiplier) {
-  const raw = Math.log(Math.max(multiplier, 1)) / Math.log(20);
+  const raw = Math.log(Math.max(multiplier, 1)) / Math.log(FULL_FLIGHT_AT);
   return Math.min(Math.max(raw, 0), 1);
 }
 
@@ -15,6 +42,23 @@ export default function Plane({ multiplier, crashed, running }) {
   const [smoothMultiplier, setSmoothMultiplier] = useState(multiplier || 1);
   const targetMultiplierRef = useRef(multiplier || 1);
   const animFrameRef = useRef(null);
+
+  // Real pixel size of the stage, so the tail anchor can be computed in px
+  const trackRef = useRef(null);
+  const [size, setSize] = useState({ w: 1000, h: 400 });
+
+  useLayoutEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      if (r.width && r.height) setSize({ w: r.width, h: r.height });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // Keep target updated with incoming server multiplier props
   useEffect(() => {
@@ -55,62 +99,39 @@ export default function Plane({ multiplier, crashed, running }) {
     };
   }, [running, crashed]);
 
-  // Derive flight visual coordinates from interpolated smoothMultiplier
+  // ---- Flight geometry (all from the interpolated multiplier) ----
   const progress = flightProgress(smoothMultiplier);
-  const x = progress * MAX_X;
-  const y = progress * MAX_Y;
-  const scale = 1 + progress * 0.18;
 
-  // Ground shadow
-  const shadowScale = Math.max(1 - progress * 0.7, 0.25);
-  const shadowOpacity = Math.max(0.32 - progress * 0.26, 0.04);
+  // Plane centre, in fractions of the stage
+  const planeX = START_X + progress * (END_X - START_X);
+  const planeY = START_Y + progress * (END_Y - START_Y);
+  const scale = 1 + progress * 0.04;
 
-  // Trail coordinates
-  const startLeft = 8;
-  const startBottom = 10;
-  const endLeft = 8 + x * 74;
-  const endBottom = 10 + y * 68;
+  // Plane centre in pixels (y measured from the top)
+  const cx = planeX * size.w;
+  const cy = size.h - planeY * size.h;
 
-  // Calculate direction vector to pull back the trail end by a small gap
-  const dxRaw = endLeft - startLeft;
-  const dyRaw = endBottom - startBottom;
-  const dist = Math.hypot(dxRaw, dyRaw) || 1;
-  const dirX = dxRaw / dist;
-  const dirY = dyRaw / dist;
+  // Tail anchor: offset from the centre, rotated with the sprite
+  const planeW =
+    Math.min(Math.max(size.w * PLANE_W_FRACTION, PLANE_W_MIN), PLANE_W_MAX) * scale;
+  const lx = -TAIL_FX * planeW;
+  const ly = TAIL_FY * planeW;
+  const rad = (PLANE_TILT_DEG * Math.PI) / 180;
+  const tailPxX = cx + lx * Math.cos(rad) - ly * Math.sin(rad);
+  const tailPxY = cy + lx * Math.sin(rad) + ly * Math.cos(rad);
 
-  // Small offset value to create a subtle space between the plane tail and trail
-  const tailOffset = 5.9 + progress * 0.6; // % of stage width
-  const tailLeft = endLeft - dirX * tailOffset;
-  const tailBottom = endBottom - dirY * tailOffset;
+  // Trail: starts in the bottom-left corner, ends AT the tail anchor
+  const BASE = 99.5; // baseline y (svg units, top = 0)
+  const endX = Math.max((tailPxX / size.w) * 100, 0);
+  const endY = Math.min((tailPxY / size.h) * 100, BASE);
 
-  const topY = 100 - startBottom;
-  const tailY = 100 - tailBottom;
-
-  // Curved trail: leaves the start flat, then bends upward (exponential look).
-  const ctrlX = startLeft + (tailLeft - startLeft) * 0.62;
-  const linePath = `M ${startLeft} ${topY} Q ${ctrlX} ${topY} ${tailLeft} ${tailY}`;
-  const fillPath = `${linePath} L ${tailLeft} ${topY} L ${startLeft} ${topY} Z`;
-
-  // Smoke trail logic
-  const [smoke, setSmoke] = useState([]);
-  const posRef = useRef({ left: endLeft, bottom: endBottom });
-  posRef.current = { left: endLeft, bottom: endBottom };
-
-  useEffect(() => {
-    if (!running || crashed) return;
-    const id = setInterval(() => {
-      const { left, bottom } = posRef.current;
-      setSmoke((prev) => [...prev.slice(-4), { id: Date.now(), left, bottom }]);
-    }, 320);
-    return () => clearInterval(id);
-  }, [running, crashed]);
-
-  useEffect(() => {
-    if (crashed) setSmoke([]);
-  }, [crashed]);
+  // Curve leaves the corner flat, then bends upward (exponential look)
+  const ctrlX = endX * 0.56;
+  const linePath = `M 0 ${BASE} Q ${ctrlX} ${BASE} ${endX} ${endY}`;
+  const fillPath = `${linePath} L ${endX} ${BASE} L 0 ${BASE} Z`;
 
   return (
-    <div className="plane-track">
+    <div className="plane-track" ref={trackRef}>
       <svg className="plane-trail" viewBox="0 0 100 100" preserveAspectRatio="none">
         <defs>
           <linearGradient id="planeTrailGradient" x1="0" y1="0" x2="0" y2="1">
@@ -130,28 +151,15 @@ export default function Plane({ multiplier, crashed, running }) {
       </svg>
 
       <div
-        className="plane-shadow"
-        style={{
-          "--shadow-scale": shadowScale,
-          "--shadow-opacity": running ? shadowOpacity : 0,
-        }}
-      />
-
-      {smoke.map((s) => (
-        <span
-          key={s.id}
-          className="plane-smoke"
-          style={{ left: `${s.left}%`, bottom: `${s.bottom}%` }}
-        />
-      ))}
-
-      <div
         className={`plane-icon ${crashed ? "plane-crashed" : ""}`}
-        style={{ "--plane-x": x, "--plane-y": y, "--plane-scale": scale }}
+        style={{ "--plane-x": planeX, "--plane-y": planeY, "--plane-scale": scale }}
       >
         <div
-          className="plane-sprite"
-          style={{ backgroundImage: `url(${planeImg})` }}
+          className={`plane-sprite${running && !crashed ? " plane-flying" : ""}`}
+          style={{
+            backgroundImage: `url(${planeImg})`,
+            rotate: `${PLANE_TILT_DEG}deg`,
+          }}
         />
       </div>
     </div>
