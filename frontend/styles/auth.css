@@ -10,12 +10,14 @@
   --bp-placeholder: #8892ab;
   --bp-line: #d9e1ef;
 
+  width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px 16px;
+  box-sizing: border-box;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
   background: #f4f7fc;
   color: var(--bp-navy);
   font-family: var(--font-body, "Inter", "Segoe UI", system-ui, sans-serif);
@@ -25,6 +27,10 @@
 .app-content:has(.bp-auth) {
   max-width: none;
   padding: 0;
+  margin: 0;
+  flex: 1 1 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /* ---- Card ------------------------------------------------------------------- */
@@ -32,6 +38,7 @@
 .bp-card {
   width: 100%;
   max-width: 390px;
+  margin: auto;
   padding: 26px 24px 22px;
   background: #ffffff;
   border: 1px solid #e3e9f5;
@@ -262,7 +269,9 @@
 /* ---- Small screens --------------------------------------------------------------- */
 
 @media (max-width: 480px) {
-  .bp-auth { align-items: flex-start; padding-top: 24px; }
+  .bp-auth { padding-left: 14px; padding-right: 14px; }
+  .bp-card { padding: 22px 18px 18px; }
+  .bp-logo { height: 84px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

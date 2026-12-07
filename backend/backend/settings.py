@@ -97,8 +97,7 @@ AUTH_USER_MODEL = "api.User"
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},
-    # {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
-    # {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+    
 ]
  
 LANGUAGE_CODE = "en-us"
@@ -171,7 +170,7 @@ SIMPLE_JWT = {
 # ------------------------------------------------------------------
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
-    "http://192.168.67.92:5173",
+    "http://192.168.100.25:5173",
 ]
  
 CORS_ALLOW_CREDENTIALS = True

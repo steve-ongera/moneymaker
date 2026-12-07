@@ -6,6 +6,23 @@ import CashoutButton from "./CashoutButton.jsx";
 
 const QUICK_AMOUNTS = [50, 100, 500, 1000];
 const MIN_BET = 10;
+const MAX_BET = 50000; // keep in sync with AVIATOR_MAX_BET in settings.py
+
+// Display helpers only — state and API calls keep using plain digits.
+const fmt = (n) => Number(n).toLocaleString("en-US");
+const fmtMoney = (n) =>
+  Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// The API can return errors as strings, arrays or nested objects (e.g. { amount: ["..."] }).
+// React cannot render objects, so always flatten to a plain string first.
+function toErrorString(err) {
+  const m = err?.message ?? err;
+  if (!m) return "Bet failed";
+  if (typeof m === "string") return m;
+  if (Array.isArray(m)) return m.map(toErrorString).join(" ");
+  if (typeof m === "object") return Object.values(m).map(toErrorString).join(" ");
+  return String(m);
+}
 
 export default function BettingPanel() {
   const { round, activeBet, placeBet } = useAviator();
@@ -27,12 +44,16 @@ export default function BettingPanel() {
 
   const handleBet = async () => {
     setError("");
+    if (amount > MAX_BET) {
+      setError(`Maximum bet is KSh ${fmt(MAX_BET)}.`);
+      return;
+    }
     setPlacing(true); // immediate UI feedback — "Placing bet..."
     try {
       await placeBet(String(amount));
       wallet.refreshWallet();
     } catch (err) {
-      setError(err.message || "Bet failed");
+      setError(toErrorString(err));
     } finally {
       setPlacing(false);
     }
@@ -56,8 +77,9 @@ export default function BettingPanel() {
               −
             </button>
             <input
-              type="number"
-              value={amountInput}
+              type="text"
+              inputMode="numeric"
+              value={amountInput ? fmt(amountInput) : ""}
               onChange={(e) => setAmountInput(e.target.value.replace(/\D/g, ""))}
               onBlur={() => {
                 if (!amountValid) setAmountInput(String(MIN_BET));
@@ -81,7 +103,7 @@ export default function BettingPanel() {
                 className={`btn btn-chip${amount === a ? " active" : ""}`}
                 onClick={() => setAmountInput(String(a))}
               >
-                {a}
+                {fmt(a)}
               </button>
             ))}
           </div>
@@ -102,7 +124,7 @@ export default function BettingPanel() {
               ) : (
                 <>
                   <span>Bet</span>
-                  <span>{amount.toFixed(2)} KES</span>
+                  <span>{fmtMoney(amount)} KES</span>
                 </>
               )}
             </button>
