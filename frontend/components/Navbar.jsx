@@ -1,4 +1,5 @@
-import { Link, useNavigate } from "react-router-dom";
+//components/Navbar.jsx
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.js";
 import { useWallet } from "../hooks/useWallet.js";
 
@@ -6,6 +7,7 @@ export default function Navbar() {
   const { isAuthenticated, user, logout } = useAuth();
   const wallet = useWallet();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const handleLogout = () => {
     logout();
@@ -14,6 +16,50 @@ export default function Navbar() {
 
   const openSidebar = () => window.dispatchEvent(new CustomEvent("toggle-sidebar"));
 
+  const balanceText = Number(wallet.balance).toLocaleString(undefined, { minimumFractionDigits: 2 });
+
+  // ---- Game screen (/play): two slim bars, no site navigation ----
+  if (isAuthenticated && pathname === "/play") {
+    return (
+      <header className="game-header">
+        <div className="game-topbar">
+          <Link to="/" className="game-exit">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+            Exit Game
+          </Link>
+
+          <Link to="/wallet" className="game-deposit">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="2" y="5" width="20" height="14" rx="2" ry="2" />
+              <line x1="2" y1="10" x2="22" y2="10" />
+            </svg>
+            Deposit
+          </Link>
+        </div>
+
+        <div className="game-subbar">
+          <Link to="/" className="navbar-brand">MONEYMAKER</Link>
+
+          <div className="game-subbar-right">
+            <span className="game-balance">
+              <strong>{balanceText}</strong> KES
+            </span>
+            <button className="navbar-menu-btn" onClick={openSidebar} aria-label="Open menu">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+    );
+  }
+
+  // ---- Every other page: original navbar, unchanged ----
   return (
     <nav className="navbar">
       <div className="navbar-left">
@@ -85,7 +131,7 @@ export default function Navbar() {
         {isAuthenticated ? (
           <>
             <span className="navbar-balance">
-              <span className="currency">KSh</span> {Number(wallet.balance).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              <span className="currency">KSh</span> {balanceText}
             </span>
             <button className="btn btn-ghost btn-small navbar-logout-btn" onClick={handleLogout}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

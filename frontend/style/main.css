@@ -6,14 +6,14 @@
      2.  Reset & base elements
      3.  Typography scale & utilities
      4.  Layout shell (app-shell, app-content, containers, grid/flex utils)
-     5.  Navbar
+     5.  Navbar (+ game-screen header bars)
      6.  Sidebar — drawer only, small/medium screens (no border-left accents)
      7.  Buttons
      8.  Forms & Auth pages (Login / Register) — toggle eye & 2-col
      9.  Alerts & Toast notifications — no border-left accents
-     10. Aviator game — stage, sky, plane, multiplier, countdown
+     10. Aviator game — layout, stage, plane, multiplier, countdown
      11. Crash animation
-     12. Game history chips — scrollable on all screens
+     12. Game history strip
      13. Betting panel (BettingPanel / CashoutButton)
      14. Live bets / Bet cards
      15. Betting history page & grid
@@ -25,6 +25,7 @@
      21. Scrollbars, selection, focus rings
      22. Responsive breakpoints summary
      23. Reduced motion / accessibility
+     24. Round participants (all-bets list)
    ========================================================================== */
 
 
@@ -310,6 +311,40 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
   .app-content { padding: var(--sp-8); }
 }
 
+/* The game screen uses the full page width. On laptop/desktop it fits the
+   viewport exactly (no page scroll): header bars + one flexible game row. */
+.app-content:has(.aviator-game) {
+  max-width: none;
+  padding: var(--sp-2);
+  padding-bottom: calc(var(--sp-2) + env(safe-area-inset-bottom));
+}
+@media (min-width: 1024px) {
+  .app-content:has(.aviator-game) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: var(--sp-2) var(--sp-3);
+    overflow: hidden;
+  }
+}
+@media (min-width: 1024px) and (min-height: 560px) {
+  .app-shell:has(.aviator-game) {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .app-shell:has(.aviator-game) .app-body { min-height: 0; }
+
+  /* Explicit height = screen minus the two header bars (52px + 48px) and the
+     page padding. Works even if the page wraps the game in another element,
+     so the stage (and the plane at its bottom) always stays on screen. */
+  .aviator-game {
+    flex: none;
+    height: calc(100vh - 102px - var(--sp-4));
+    height: calc(100dvh - 102px - var(--sp-4));
+  }
+}
+
 .container { width: 100%; max-width: var(--content-max); margin: 0 auto; }
 
 .flex { display: flex; }
@@ -472,6 +507,67 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
 @media (min-width: 1024px) {
   .navbar-logout-btn { display: inline-flex !important; }
 }
+
+/* ---- Game screen header (/play): two slim bars ---------------------------- */
+
+.game-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+}
+
+.game-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  padding: 0 var(--sp-4);
+  background: #2a2c40;
+}
+
+.game-exit,
+.game-deposit {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--text-primary);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-medium);
+}
+
+.game-deposit svg { stroke: var(--brand-1); }
+
+.game-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  padding: 0 var(--sp-4);
+  background: #121218;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.game-subbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.game-balance {
+  color: var(--text-secondary);
+  font-size: var(--fs-md);
+}
+
+.game-balance strong {
+  color: var(--green);
+  font-weight: var(--fw-bold);
+}
+
+/* keep toasts clear of the two header bars */
+body:has(.game-header) .notification-stack {
+  top: calc(52px + 48px + 44px + var(--sp-2));
+}
+
 
 /* ==========================================================================
    6. SIDEBAR — drawer only, small/medium screens. Never shown at ≥1024px
@@ -1079,34 +1175,64 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
 
 
 /* ==========================================================================
-   10. AVIATOR GAME — STAGE / SKY / PLANE / MULTIPLIER / COUNTDOWN
+   10. AVIATOR GAME — LAYOUT / STAGE / PLANE / MULTIPLIER / COUNTDOWN
    ========================================================================== */
+
+/* ---- Layout: bets list left, game right (stacked on phones) -------------- */
 
 .aviator-game {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-4);
+  gap: var(--sp-3);
   width: 100%;
   max-width: 100%;
 }
 
+.game-main {
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.game-left {
+  order: 2;
+  min-width: 0;
+}
+
 @media (min-width: 1024px) {
   .aviator-game {
+    min-height: 0;
     display: grid;
-    grid-template-columns: 1fr 340px;
-    grid-template-areas:
-      "stage panel"
-      "bets   panel";
-    align-items: start;
-    gap: var(--sp-4);
+    grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
   }
-  .aviator-game .game-stage-wrap { 
-    grid-area: stage;
-    min-width: 0;
-    width: 100%;
+  .game-left {
+    order: 0;
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
   }
-  .aviator-game .live-bets { grid-area: bets; }
-  .aviator-game .betting-panel-wrap { grid-area: panel; }
+  .game-left .round-participants { flex: 1; min-height: 0; }
+  .game-left .round-participants-list { max-height: none; }
+  .game-left .live-bets { flex-shrink: 0; max-height: none; padding: var(--sp-3); }
+  .game-main {
+    order: 0;
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 0;
+  }
+  /* the stage takes whatever height the history strip and bet panel leave */
+  .game-main .game-stage { flex: 1 1 0; height: auto; min-height: 180px; }
+  .game-main .game-stage-header,
+  .game-main .betting-panel-wrap { flex-shrink: 0; }
+}
+@media (min-width: 1024px) and (max-height: 559px) {
+  .game-left .round-participants-list { max-height: 430px; }
 }
 
 /* ---- Game Stage Header (connection badge + history) -------------------- */
@@ -1116,7 +1242,7 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
   align-items: center;
   gap: var(--sp-3);
   width: 100%;
-  padding: var(--sp-1) 0;
+  padding: var(--sp-1) var(--sp-2);
   min-height: 32px;
   max-width: 100%;
 }
@@ -1173,64 +1299,63 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
 .dot-connecting { background: var(--gold); animation: dot-pulse 1s ease-in-out infinite; }
 .dot-disconnected { background: var(--red); }
 
-.game-stage-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  width: 100%;
-  min-width: 0;
-}
-
 @keyframes dot-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.35; }
 }
 
-/* ---- Stage ------------------------------------------------------------- */
+/* ---- Stage: dark sky with rays ------------------------------------------- */
 
 .game-stage {
   position: relative;
-  height: var(--stage-h-mobile);
+  height: clamp(190px, 34vh, 320px);
+  height: clamp(190px, 34dvh, 320px);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-md);
-  background:
-    linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 55%, var(--sky-low) 100%);
+  border: 1px solid #23232b;
+  background: radial-gradient(120% 120% at 50% 100%, #1a1c3a 0%, #0b0b12 55%, #050507 100%);
   isolation: isolate;
 }
 
 @media (min-width: 768px) { .game-stage { height: var(--stage-h-tablet); } }
 @media (min-width: 1024px) { .game-stage { height: var(--stage-h-desktop); } }
 
-/* soft horizon band + distant hills, purely decorative */
+/* Light rays fanning out from the bottom-left corner, slowly rotating.
+   The layer is a big square centred ON that corner, so it always covers the
+   stage while it turns. It sits at z-index 0, behind the plane track
+   (z-index 1), and the stage clips it, so it can never move the plane. */
 .game-stage::before {
   content: "";
   position: absolute;
-  inset: auto 0 0 0;
-  height: 22%;
-  background: linear-gradient(180deg, transparent, var(--sky-horizon) 90%);
-  opacity: 0.6;
+  left: -100vmax;
+  bottom: -100vmax;
+  width: 200vmax;
+  height: 200vmax;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    rgba(255, 255, 255, 0.07) 0deg 6deg,
+    transparent 6deg 12deg
+  );
+  transform-origin: 50% 50%;
+  animation: stage-rays 45s linear infinite;
+  will-change: transform;
+  pointer-events: none;
   z-index: 0;
+}
+@keyframes stage-rays {
+  to { transform: rotate(360deg); }
 }
 
-.game-stage-grid {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(var(--stage-grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--stage-grid-line) 1px, transparent 1px);
-  background-size: 40px 40px;
-  opacity: 0.35;
-  z-index: 0;
-}
+/* decorative elements the reference design doesn't use */
+.game-stage-grid,
+.plane-shadow { display: none; }
 
 .game-status-label {
   position: absolute;
   top: var(--sp-4);
   left: 50%;
   transform: translateX(-50%);
-  color: rgba(20, 25, 40, 0.55);
+  color: rgba(255, 255, 255, 0.55);
   font-size: var(--fs-xs);
   font-weight: var(--fw-semibold);
   letter-spacing: 0.06em;
@@ -1255,9 +1380,8 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
   font-family: var(--font-display);
   font-size: clamp(3rem, 10vw, 5.5rem);
   font-weight: var(--fw-black);
-  color: #16181f;
+  color: #ffffff;
   letter-spacing: -0.01em;
-  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.25);
   transition: color var(--dur-base) var(--ease-out);
   display: flex;
   align-items: center;
@@ -1270,7 +1394,7 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
 }
 
 .multiplier.rising {
-  color: #14151f;
+  color: #ffffff;
   animation: multiplier-float 2s ease-in-out infinite;
 }
 
@@ -1280,11 +1404,10 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
 }
 
 .multiplier.crashed {
-  color: var(--red-deep);
+  color: var(--red);
   animation: multiplier-shake 0.5s var(--ease-out);
   background: transparent;
   border-color: transparent;
-  text-shadow: 0 2px 0 rgba(239, 68, 68, 0.2);
 }
 
 @keyframes multiplier-shake {
@@ -1486,8 +1609,8 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
 
 .trail-line {
   fill: none;
-  stroke: var(--brand-1);
-  stroke-width: 0.5;
+  stroke: #e5173f;
+  stroke-width: 0.7;
   stroke-linecap: round;
   opacity: 0;
   transition: opacity var(--dur-base) var(--ease-out);
@@ -1496,34 +1619,9 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
   opacity: 0.9;
 }
 
-.trail-stop-top {
-  stop-color: var(--brand-1);
-  stop-opacity: 0.9;
-}
-.trail-stop-mid {
-  stop-color: var(--brand-3);
-  stop-opacity: 0.55;
-}
-.trail-stop-bottom {
-  stop-color: var(--brand-4);
-  stop-opacity: 0.06;
-}
-
-.plane-shadow {
-  position: absolute;
-  bottom: 6%;
-  width: 46px;
-  height: 12px;
-  left: calc(8% + var(--plane-x, 0) * 74%);
-  transform: translateX(-50%) scaleX(var(--shadow-scale, 1));
-  background: radial-gradient(ellipse at center, rgba(20, 25, 40, 0.35), transparent 70%);
-  opacity: var(--shadow-opacity, 0.3);
-  border-radius: var(--radius-pill);
-  transition: left 120ms linear, transform 120ms linear, opacity 120ms linear;
-  z-index: 1;
-  pointer-events: none;
-}
-@media (min-width: 768px) { .plane-shadow { width: 60px; height: 14px; } }
+.trail-stop-top    { stop-color: #e5173f; stop-opacity: 0.85; }
+.trail-stop-mid    { stop-color: #a30f2d; stop-opacity: 0.55; }
+.trail-stop-bottom { stop-color: #5a0a1a; stop-opacity: 0.15; }
 
 /* Base size for mobile / small screens */
 .plane-icon {
@@ -1573,6 +1671,14 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
 @keyframes smoke-puff {
   0% { opacity: 0.55; transform: scale(0.5) translate(0, 0); }
   100% { opacity: 0; transform: scale(1.6) translate(-14px, 10px); }
+}
+
+/* Short laptop screens: shrink the centre elements so the stage stays clear */
+@media (min-width: 1024px) and (max-height: 760px) {
+  .multiplier { font-size: clamp(3rem, 6vw, 4.5rem); padding: var(--sp-1) var(--sp-4); }
+  .countdown-wrapper { bottom: var(--sp-2); max-width: 300px; }
+  .countdown { padding: var(--sp-2) var(--sp-4); gap: var(--sp-1); }
+  .plane-icon { width: 80px; height: 80px; }
 }
 
 
@@ -1654,12 +1760,12 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
 
 
 /* ==========================================================================
-   12. GAME HISTORY CHIPS — scrollable on all screens
+   12. GAME HISTORY STRIP — coloured text, scrollable on all screens
    ========================================================================== */
 
 .game-history {
   display: flex;
-  gap: 6px;
+  gap: var(--sp-3);
   overflow-x: auto;
   overflow-y: hidden;
   padding: var(--sp-1) 0;
@@ -1667,71 +1773,23 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
   width: 100%;
   -webkit-overflow-scrolling: touch;
   scroll-behavior: smooth;
-  scrollbar-width: thin;
-  scrollbar-color: var(--brand-2) var(--border-subtle);
+  scrollbar-width: none;
 }
 
-/* Show scrollbar on desktop */
-.game-history::-webkit-scrollbar {
-  height: 4px;
-  display: block;
-}
+.game-history::-webkit-scrollbar { display: none; }
 
-.game-history::-webkit-scrollbar-track {
-  background: var(--border-subtle);
-  border-radius: var(--radius-pill);
-}
-
-.game-history::-webkit-scrollbar-thumb {
-  background: var(--brand-2);
-  border-radius: var(--radius-pill);
-}
-
-.game-history::-webkit-scrollbar-thumb:hover {
-  background: var(--brand-1);
-}
-
-/* Firefox scrollbar */
-.game-history {
-  scrollbar-color: var(--brand-2) var(--border-subtle);
-  scrollbar-width: thin;
-}
-
-/* Ensure chips don't wrap and stay in a row */
 .history-chip {
   flex-shrink: 0;
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
-  font-size: var(--fs-2xs);
-  font-weight: var(--fw-bold);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
   white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 40px;
-}
-
-/* Slightly smaller chips when in the header */
-.game-stage-header .history-chip {
-  padding: 2px 8px;
-  font-size: 10px;
-  min-width: 36px;
-}
-
-/* On mobile, chips can be slightly smaller */
-@media (max-width: 767px) {
-  .history-chip {
-    padding: 2px 8px;
-    font-size: 10px;
-    min-width: 36px;
-  }
 }
 
 /* tiers follow standard crash-game convention:
    < 2x low, 2x–10x mid, >= 10x high */
-.chip-low  { background: var(--blue-chip-tint);   color: var(--blue-chip); }
-.chip-mid  { background: var(--purple-chip-tint); color: var(--purple-chip); }
-.chip-high { background: var(--pink-chip-tint);   color: var(--pink-chip); }
+.chip-low  { color: #34b4ff; }
+.chip-mid  { color: #913ef8; }
+.chip-high { color: #c017b4; }
 
 
 /* ==========================================================================
@@ -1742,6 +1800,14 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
+}
+
+@media (min-width: 1024px) {
+  .betting-panel-wrap {
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+  }
 }
 
 /* Two bet slots side-by-side on wide screens, stacked on phones */
@@ -1759,13 +1825,13 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
 }
 
 .betting-panel {
-  background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: var(--sp-4);
+  background: #1b1b20;
+  border: 1px solid #26262d;
+  border-radius: var(--radius-xl);
+  padding: var(--sp-3);
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
+  gap: var(--sp-2);
 }
 
 .betting-panel-tabs {
@@ -1786,6 +1852,20 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
 .betting-panel-tab.active {
   background: var(--bg-elevated);
   color: var(--text-primary);
+}
+
+/* stepper + quick amounts on the left, big action button on the right */
+.bet-panel-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: var(--sp-3);
+  align-items: stretch;
+}
+
+.bet-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
 }
 
 .amount-control {
@@ -1826,6 +1906,89 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
   gap: var(--sp-2);
 }
 
+/* Bet-panel look: pill stepper and rectangular quick-amount buttons */
+.betting-panel .amount-control {
+  gap: var(--sp-1);
+  padding: 4px;
+  background: #101014;
+  border: 1px solid #2a2a31;
+  border-radius: var(--radius-pill);
+}
+.betting-panel .amount-control-btn {
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: var(--radius-circle);
+  background: #2b2b31;
+}
+.betting-panel .amount-control input {
+  background: transparent;
+  border: none;
+  padding: 4px 0;
+  font-size: var(--fs-xl);
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.betting-panel .amount-control input:focus { outline: none; }
+.betting-panel .amount-control input::-webkit-outer-spin-button,
+.betting-panel .amount-control input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.betting-panel .quick-amounts {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+.betting-panel .btn-chip {
+  padding: 8px 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: #25252b;
+  color: #8d8d99;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+}
+.betting-panel .btn-chip.active {
+  background: #25252b;
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+
+.bet-action { display: flex; }
+.bet-action > * { flex: 1; }
+
+.betting-panel .btn-bet {
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.15;
+  font-size: var(--fs-xl);
+  color: #fff;
+  background: #28a909;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  box-shadow: none;
+  border-radius: var(--radius-lg);
+}
+.betting-panel .btn-bet:disabled {
+  background: #1f5a12;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.bet-action .cashout-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 100%;
+}
+.bet-action .btn-cashout { flex: 1; }
+.bet-action .cashout-result {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+}
+
 .betting-panel-hint {
   color: var(--text-faint);
   font-size: var(--fs-2xs);
@@ -1853,15 +2016,20 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
   to { opacity: 1; transform: translateY(0); }
 }
 
+@media (max-width: 480px) {
+  .betting-panel .btn-bet { font-size: var(--fs-lg); }
+  .bet-action .btn-cashout { font-size: var(--fs-md); }
+}
+
 
 /* ==========================================================================
    14. LIVE BETS / BET CARDS
    ========================================================================== */
 
 .live-bets {
-  background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+  background: #1b1b20;
+  border: 1px solid #26262d;
+  border-radius: var(--radius-xl);
   padding: var(--sp-4);
   max-height: 420px;
   overflow-y: auto;
@@ -2192,58 +2360,125 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
 }
 
 
-/* ── Round Participants (mock live-bets feed) ────────────────────── */
+/* ==========================================================================
+   24. ROUND PARTICIPANTS (all-bets list; mock live-bets feed)
+   ========================================================================== */
 
 .round-participants {
-  margin-top: 12px;
-  padding: 12px;
-  border-radius: 8px;
-  background: var(--panel-bg, #14151f);
-  border: 1px solid var(--panel-border, #262838);
-}
-
-.round-participants-header {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-3);
+  min-height: 0;
+  background: #1b1b20;
+  border: 1px solid #26262d;
+  border-radius: var(--radius-xl);
+}
+
+.participants-tabs {
+  background: #121216;
+  border-radius: var(--radius-pill);
+  padding: 4px;
+}
+.participants-tab {
+  display: block;
+  text-align: center;
+  padding: 8px 0;
+  border-radius: var(--radius-pill);
+  background: #2b2b31;
+  color: var(--text-primary);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+
+.participants-summary {
+  background: #131316;
+  border-radius: var(--radius-lg);
+  padding: var(--sp-3);
+}
+.participants-summary-row {
+  display: flex;
+  align-items: flex-end;
   justify-content: space-between;
-  margin-bottom: 8px;
-  font-size: 13px;
+  gap: var(--sp-3);
+}
+.participants-summary-count {
+  color: var(--text-primary);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+}
+.participants-summary-count small,
+.participants-summary-win small {
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular);
+}
+.participants-summary-win {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.2;
+}
+.participants-summary-win strong {
+  color: var(--text-primary);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+}
+.participants-progress {
+  margin-top: var(--sp-2);
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: #26262d;
+  overflow: hidden;
+}
+.participants-progress span {
+  display: block;
+  height: 100%;
+  background: #3fae14;
+  border-radius: var(--radius-pill);
+  transition: width var(--dur-base) var(--ease-out);
 }
 
-.round-participants-title {
-  font-weight: 600;
-  color: var(--text-primary, #e6e6f0);
+.participants-cols,
+.round-participant {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 0.6fr 1fr;
+  gap: var(--sp-2);
+  align-items: center;
 }
-
-.round-participants-count {
-  color: var(--text-muted, #8b8da3);
-  font-size: 12px;
+.participants-cols {
+  padding: 0 var(--sp-3);
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
 }
+.participants-cols span:not(:first-child) { text-align: right; }
 
 .round-participants-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-2);
+  flex: 1;
+  min-height: 0;
   max-height: 430px;
+  padding-right: 2px;
   overflow-y: auto;
 }
 
 .round-participants-empty {
   padding: 16px 0;
   text-align: center;
-  color: var(--text-muted, #8b8da3);
-  font-size: 13px;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
 }
 
 .round-participant {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
-  border-radius: 6px;
-  font-size: 13px;
-  background: var(--row-bg, rgba(255, 255, 255, 0.02));
+  padding: 10px var(--sp-3);
+  border-radius: var(--radius-lg);
+  background: #23232a;
+  border: 1px solid transparent;
+  font-size: var(--fs-sm);
   animation: round-participant-in 0.25s ease-out;
 }
 
@@ -2259,69 +2494,60 @@ p { margin: 0 0 var(--sp-3); color: var(--text-secondary); }
 }
 
 .round-participant-phone {
-  color: var(--text-secondary, #b7b9cc);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.participant-avatar {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-circle);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 14px;
+}
+
+.round-participant-stake,
+.round-participant-mult,
+.round-participant-cashout {
+  min-width: 0;
+  text-align: right;
   font-variant-numeric: tabular-nums;
 }
-
-.round-participant-stake {
-  color: var(--text-primary, #e6e6f0);
-  font-weight: 500;
-  text-align: right;
-  min-width: 48px;
-}
-
-.round-participant-cashout {
-  min-width: 100px;
-  text-align: right;
-}
-
-.round-participant-win {
-  color: var(--color-success, #3ddc84);
-  font-weight: 600;
-}
-
-.round-participant-loss {
-  color: var(--color-error, #ff5c5c);
-  font-weight: 500;
-}
-
-.round-participant-pending {
-  color: var(--text-muted, #8b8da3);
-}
+.round-participant-stake { color: var(--text-primary); font-weight: var(--fw-medium); }
+.round-participant-mult { color: #34b4ff; font-weight: var(--fw-semibold); }
+.round-participant-cashout { color: var(--text-primary); font-weight: var(--fw-semibold); }
 
 .round-participant-cashed_out {
-  background: rgba(61, 220, 132, 0.06);
+  background: rgba(64, 140, 20, 0.28);
+  border-color: rgba(100, 180, 40, 0.45);
 }
 
 .round-participant-lost {
-  background: rgba(255, 92, 92, 0.05);
-  opacity: 0.75;
+  background: #23232a;
+  opacity: 0.6;
 }
 
-/* Append to style/main.css — only the classes BettingPanel adds.
-   Adjust the colours to match your existing design tokens. */
-
-.btn-next {
-  background: #1f6feb;
-  color: #fff;
+.participants-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-top: var(--sp-1);
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
 }
 
-.btn-queued {
-  background: #b08800;
-  color: #fff;
-}
-
-.btn-next:hover,
-.btn-queued:hover {
-  filter: brightness(1.1);
-}
-
-.alert-info {
-  padding: 10px 12px;
-  border-radius: 10px;
-  font-size: 0.85rem;
-  line-height: 1.4;
-  background: rgba(31, 111, 235, 0.12);
-  border: 1px solid rgba(31, 111, 235, 0.4);
-  color: #58a6ff;
+/* Narrow phones: drop the avatar so the four columns fit */
+@media (max-width: 480px) {
+  .participant-avatar { display: none; }
+  .round-participant { padding: 8px var(--sp-2); font-size: var(--fs-xs); }
+  .participants-cols { padding: 0 var(--sp-2); }
 }

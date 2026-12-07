@@ -1281,3 +1281,60 @@ a:hover {
 body.sidebar-open {
   overflow: hidden;
 }
+
+/* ── Game screen header (/play) — append to the end of style/main.css ── */
+
+.game-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+}
+
+.game-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--navbar-h);
+  padding: 0 var(--sp-4);
+  background: #2a2c40;
+}
+
+.game-exit,
+.game-deposit {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--text-primary);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-medium);
+}
+
+.game-deposit svg {
+  stroke: var(--brand-1);
+}
+
+.game-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 var(--sp-4);
+  background: #121218;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.game-subbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.game-balance {
+  color: var(--text-secondary);
+  font-size: var(--fs-md);
+}
+
+.game-balance strong {
+  color: var(--green);
+  font-weight: var(--fw-bold);
+}

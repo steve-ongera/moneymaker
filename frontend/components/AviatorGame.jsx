@@ -25,7 +25,7 @@ const CONNECTION_LABEL = {
 };
 
 export default function AviatorGame() {
-  const { round, multiplier, connectionStatus, lastCrash } = useAviator();
+  const { round, multiplier, connectionStatus, lastCrash, activeBet } = useAviator();
 
   const status = round?.status;
   const crashed = status === "CRASHED";
@@ -44,8 +44,8 @@ export default function AviatorGame() {
     <div className="aviator-game">
       <Notification />
 
-      {/* grid-area: stage — connection badge and history live here */}
-      <div className="game-stage-wrap">
+      {/* Right column on desktop: history strip, stage, bet panel */}
+      <div className="game-main">
         <div className="game-stage-header">
           <div className="connection-badge">
             <span className={`dot dot-${connectionStatus}`} />
@@ -73,20 +73,18 @@ export default function AviatorGame() {
             </div>
           )}
         </div>
+
+        <div className="betting-panel-wrap">
+          <BettingPanel />
+        </div>
       </div>
 
-      {/* grid-area: panel — bet slate stays visible/sticky on desktop */}
-      <div className="betting-panel-wrap">
-        <BettingPanel />
-
-        {/* Mock, no backend yet — see RoundParticipants.jsx for swap notes */}
+      {/* Left column on desktop, below the bet panel on phones.
+          Mock, no backend yet — see RoundParticipants.jsx for swap notes */}
+      <aside className="game-left">
+        {activeBet && <LiveBets />}
         <RoundParticipants />
-      </div>
-
-      {/* grid-area: bets */}
-      <div className="live-bets">
-        <LiveBets />
-      </div>
+      </aside>
     </div>
   );
 }

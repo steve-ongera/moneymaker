@@ -55,8 +55,15 @@ function randomTargetMultiplier() {
   return +(5 + Math.random() * 15).toFixed(2); // 5x–20x
 }
 
-function formatMoney(n) {
-  return `KES ${n.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+function fmt(n) {
+  return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// Stable colour per player so each avatar keeps its own tint.
+function avatarColor(seed) {
+  let sum = 0;
+  for (let i = 0; i < seed.length; i++) sum += seed.charCodeAt(i);
+  return `hsl(${sum % 360} 45% 42%)`;
 }
 
 export default function RoundParticipants() {
@@ -157,15 +164,36 @@ export default function RoundParticipants() {
     };
   }, []);
 
-  const totalStaked = players.reduce((sum, p) => sum + p.stake, 0);
+  const cashedOutCount = players.filter((p) => p.status === "cashed_out").length;
+  const totalWin = players.reduce((sum, p) => sum + (p.cashout || 0), 0);
+  const progress = players.length ? (cashedOutCount / players.length) * 100 : 0;
 
   return (
     <div className="round-participants">
-      <div className="round-participants-header">
-        <span className="round-participants-title">Players in this round</span>
-        <span className="round-participants-count">
-          {players.length} players · {formatMoney(totalStaked)} staked
-        </span>
+      <div className="participants-tabs">
+        <span className="participants-tab">All Bets</span>
+      </div>
+
+      <div className="participants-summary">
+        <div className="participants-summary-row">
+          <span className="participants-summary-count">
+            {cashedOutCount}/{players.length} <small>Bets</small>
+          </span>
+          <span className="participants-summary-win">
+            <strong>{fmt(totalWin)}</strong>
+            <small>Total win KES</small>
+          </span>
+        </div>
+        <div className="participants-progress">
+          <span style={{ width: `${progress}%` }} />
+        </div>
+      </div>
+
+      <div className="participants-cols">
+        <span>Player</span>
+        <span>Bet KES</span>
+        <span>X</span>
+        <span>Win KES</span>
       </div>
 
       <div className="round-participants-list">
@@ -173,19 +201,25 @@ export default function RoundParticipants() {
 
         {players.map((p) => (
           <div key={p.id} className={`round-participant round-participant-${p.status}`}>
-            <span className="round-participant-phone">{p.phone}</span>
-            <span className="round-participant-stake">{formatMoney(p.stake)}</span>
+            <span className="round-participant-phone">
+              <span className="participant-avatar" style={{ background: avatarColor(p.phone) }}>
+                <i className="bi bi-person-fill" />
+              </span>
+              {p.phone}
+            </span>
+            <span className="round-participant-stake">{fmt(p.stake)}</span>
+            <span className="round-participant-mult">
+              {p.status === "cashed_out" ? `${p.targetMultiplier.toFixed(2)}x` : ""}
+            </span>
             <span className="round-participant-cashout">
-              {p.status === "cashed_out" && (
-                <span className="round-participant-win">
-                  +{formatMoney(p.cashout)} @ {p.targetMultiplier}x
-                </span>
-              )}
-              {p.status === "lost" && <span className="round-participant-loss">Lost</span>}
-              {p.status === "joined" && <span className="round-participant-pending">—</span>}
+              {p.status === "cashed_out" ? fmt(p.cashout) : ""}
             </span>
           </div>
         ))}
+      </div>
+
+      <div className="participants-footer">
+        <i className="bi bi-shield-check" /> Provably Fair Game
       </div>
     </div>
   );

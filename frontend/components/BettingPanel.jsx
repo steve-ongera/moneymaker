@@ -40,62 +40,75 @@ export default function BettingPanel() {
 
   return (
     <div className="betting-panel">
-      {/* Amount controls are never locked, so the stake can be adjusted
-          while a round is running and is ready for the next one. */}
-      <div className="amount-control">
-        <button
-          type="button"
-          className="amount-control-btn"
-          onClick={() => adjust(-10)}
-          aria-label="Decrease amount"
-        >
-          −
-        </button>
-        <input
-          type="number"
-          value={amountInput}
-          onChange={(e) => setAmountInput(e.target.value.replace(/\D/g, ""))}
-          onBlur={() => {
-            if (!amountValid) setAmountInput(String(MIN_BET));
-          }}
-        />
-        <button
-          type="button"
-          className="amount-control-btn"
-          onClick={() => adjust(10)}
-          aria-label="Increase amount"
-        >
-          +
-        </button>
-      </div>
-
-      <div className="quick-amounts">
-        {QUICK_AMOUNTS.map((a) => (
-          <button
-            key={a}
-            type="button"
-            className={`btn btn-chip${amount === a ? " active" : ""}`}
-            onClick={() => setAmountInput(String(a))}
-          >
-            {a}
-          </button>
-        ))}
-      </div>
-
       {error && <div className="alert alert-error">{error}</div>}
 
-      {hasActiveBet ? (
-        <CashoutButton />
-      ) : (
-        <button
-          type="button"
-          className="btn btn-bet btn-block"
-          onClick={handleBet}
-          disabled={!bettingOpen || placing || !amountValid}
-        >
-          {placing ? "Placing bet..." : `BET KSh ${amount}`}
-        </button>
-      )}
+      <div className="bet-panel-row">
+        <div className="bet-controls">
+          {/* Amount controls are never locked, so the stake can be adjusted
+              while a round is running and is ready for the next one. */}
+          <div className="amount-control">
+            <button
+              type="button"
+              className="amount-control-btn"
+              onClick={() => adjust(-10)}
+              aria-label="Decrease amount"
+            >
+              −
+            </button>
+            <input
+              type="number"
+              value={amountInput}
+              onChange={(e) => setAmountInput(e.target.value.replace(/\D/g, ""))}
+              onBlur={() => {
+                if (!amountValid) setAmountInput(String(MIN_BET));
+              }}
+            />
+            <button
+              type="button"
+              className="amount-control-btn"
+              onClick={() => adjust(10)}
+              aria-label="Increase amount"
+            >
+              +
+            </button>
+          </div>
+
+          <div className="quick-amounts">
+            {QUICK_AMOUNTS.map((a) => (
+              <button
+                key={a}
+                type="button"
+                className={`btn btn-chip${amount === a ? " active" : ""}`}
+                onClick={() => setAmountInput(String(a))}
+              >
+                {a}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="bet-action">
+          {hasActiveBet ? (
+            <CashoutButton />
+          ) : (
+            <button
+              type="button"
+              className="btn btn-bet btn-block"
+              onClick={handleBet}
+              disabled={!bettingOpen || placing || !amountValid}
+            >
+              {placing ? (
+                "Placing bet..."
+              ) : (
+                <>
+                  <span>Bet</span>
+                  <span>{amount.toFixed(2)} KES</span>
+                </>
+              )}
+            </button>
+          )}
+        </div>
+      </div>
 
       {!bettingOpen && !hasActiveBet && (
         <p className="betting-panel-hint">Betting opens with the next round.</p>

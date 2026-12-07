@@ -1,3 +1,4 @@
+//components/Plane.jsx
 import { useEffect, useRef, useState } from "react";
 import planeImg from "../src/assets/plane.png";
 
@@ -84,7 +85,10 @@ export default function Plane({ multiplier, crashed, running }) {
 
   const topY = 100 - startBottom;
   const tailY = 100 - tailBottom;
-  const linePath = `M ${startLeft} ${topY} L ${tailLeft} ${tailY}`;
+
+  // Curved trail: leaves the start flat, then bends upward (exponential look).
+  const ctrlX = startLeft + (tailLeft - startLeft) * 0.62;
+  const linePath = `M ${startLeft} ${topY} Q ${ctrlX} ${topY} ${tailLeft} ${tailY}`;
   const fillPath = `${linePath} L ${tailLeft} ${topY} L ${startLeft} ${topY} Z`;
 
   // Smoke trail logic
