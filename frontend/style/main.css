@@ -26,6 +26,7 @@
      22. Responsive breakpoints summary
      23. Reduced motion / accessibility
      24. Round participants (all-bets list)
+     25. Compact game screen overrides (Betnare-style) — KEEP LAST
    ========================================================================== */
 
 
@@ -2551,3 +2552,174 @@ body:has(.game-header) .notification-stack {
   .round-participant { padding: 8px var(--sp-2); font-size: var(--fs-xs); }
   .participants-cols { padding: 0 var(--sp-2); }
 }
+
+
+/* ==========================================================================
+   25. COMPACT GAME SCREEN OVERRIDES (Betnare-style: more room for the plane)
+   Keep this block LAST in the file.
+   ========================================================================== */
+
+/* ---- Header bars: 52px + 48px  ->  40px + 34px --------------------------- */
+.game-topbar { height: 40px; padding: 0 var(--sp-3); }
+.game-subbar { height: 34px; padding: 0 var(--sp-3); }
+
+.game-exit,
+.game-deposit { font-size: var(--fs-base); gap: var(--sp-1); }
+.game-exit svg,
+.game-deposit svg { width: 16px; height: 16px; }
+
+.game-balance { font-size: var(--fs-sm); }
+.game-subbar img,
+.game-subbar svg { max-height: 22px; width: auto; }   /* MONEYMAKER logo */
+
+/* toasts stay clear of the slimmer bars */
+body:has(.game-header) .notification-stack {
+  top: calc(40px + 34px + 40px + var(--sp-2));
+}
+
+/* the game now fills the space the header bars gave back */
+@media (min-width: 1024px) and (min-height: 560px) {
+  .aviator-game {
+    height: calc(100vh - 74px - var(--sp-4));
+    height: calc(100dvh - 74px - var(--sp-4));
+  }
+}
+
+/* ---- Page padding / gaps tighter ----------------------------------------- */
+.app-content:has(.aviator-game) { padding: var(--sp-1) var(--sp-2); }
+.aviator-game,
+.game-main { gap: var(--sp-2); }
+
+/* ---- History odds: smaller text, slimmer strip --------------------------- */
+.game-stage-header { min-height: 24px; padding: 0 var(--sp-2); }
+.game-history { gap: var(--sp-2); padding: 0; }
+.history-chip { font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
+.connection-badge { font-size: var(--fs-2xs); }
+
+/* ---- Participants list (left): smaller rows, header & summary ------------ */
+.round-participants { padding: var(--sp-2); gap: var(--sp-1); border-radius: var(--radius-lg); }
+
+.participants-tabs { padding: 3px; }
+.participants-tab { padding: 5px 0; font-size: var(--fs-xs); }
+
+.participants-summary { padding: var(--sp-2); border-radius: var(--radius-md); }
+.participants-summary-count { font-size: var(--fs-md); }
+.participants-summary-count small,
+.participants-summary-win small { font-size: var(--fs-xs); }
+.participants-summary-win strong { font-size: var(--fs-lg); }
+.participants-progress { margin-top: var(--sp-1); height: 3px; }
+
+.participants-cols { font-size: var(--fs-2xs); padding: 0 var(--sp-2); }
+
+.round-participants-list { gap: 3px; }
+.round-participant {
+  padding: 4px var(--sp-2);
+  font-size: var(--fs-xs);
+  border-radius: var(--radius-md);
+}
+.participant-avatar { width: 20px; height: 20px; font-size: 11px; }
+.participants-footer { font-size: var(--fs-2xs); padding-top: 0; }
+
+/* ---- Betting panel: slimmer so the stage gets the height ----------------- */
+.betting-panel { padding: var(--sp-2); gap: var(--sp-1); border-radius: var(--radius-lg); }
+.bet-panel-row { gap: var(--sp-2); }
+.bet-controls { gap: 4px; }
+
+.betting-panel .amount-control { padding: 3px; }
+.betting-panel .amount-control-btn { width: 28px; height: 28px; font-size: var(--fs-md); }
+.betting-panel .amount-control input { font-size: var(--fs-lg); padding: 2px 0; }
+
+.betting-panel .quick-amounts { gap: 4px; }
+.betting-panel .btn-chip { padding: 5px 0; font-size: var(--fs-sm); }
+
+.betting-panel .btn-bet { font-size: var(--fs-lg); padding: var(--sp-2); }
+.betting-panel-tab { padding: 5px; }
+
+/* ---- Stage: let it grow, trim the bottom countdown a little -------------- */
+@media (min-width: 1024px) {
+  .game-main .game-stage { min-height: 220px; }
+  .countdown { padding: var(--sp-2) var(--sp-4); }
+}
+
+/* ---- Game header: desktop dropdown menu (3-line icon) --------------------- */
+/* Below 1024px the existing hamburger still opens the slide-in drawer.
+   From 1024px up, .game-menu-btn shows and opens this dropdown instead. */
+.game-menu-btn { display: none; }
+@media (min-width: 1024px) {
+  .game-menu-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    transition: color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+  }
+  .game-menu-btn:hover,
+  .game-menu-btn[aria-expanded="true"] { color: var(--text-primary); background: var(--bg-hover); }
+}
+
+.game-menu-wrap { position: relative; display: flex; align-items: center; }
+
+.game-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 280px;
+  background: #26272f;
+  border: 1px solid #33343f;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  z-index: var(--z-modal);
+  animation: toast-in var(--dur-base) var(--ease-out);
+}
+
+.game-menu-user {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  background: #2f303b;
+  border-bottom: 1px solid #3a3b47;
+}
+.game-menu-avatar {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-circle);
+  background: var(--brand-gradient);
+  color: #fff;
+  font-weight: var(--fw-bold);
+  text-transform: uppercase;
+}
+.game-menu-name {
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-base);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-menu-link {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: 12px var(--sp-4);
+  color: var(--text-primary);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-medium);
+  text-align: left;
+  border-bottom: 1px solid #33343f;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.game-menu-link:last-child { border-bottom: none; }
+.game-menu-link:hover { background: var(--bg-hover); }
+.game-menu-link svg { width: 18px; height: 18px; flex-shrink: 0; stroke: var(--text-dim); }
+.game-menu-link.danger { color: #ff9aa2; }
+.game-menu-link.danger svg { stroke: #ff9aa2; }
