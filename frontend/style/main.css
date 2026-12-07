@@ -2792,7 +2792,7 @@ body:has(.game-header) .notification-stack {
 }
 
 /* gentle hover once it is flying */
-.plane-sprite.plane-flying { animation: plane-hover 2.6s ease-in-out infinite; }
+/* hover is driven from Plane.jsx (BOB_PX / BOB_PERIOD_S) so the trail follows */
 @keyframes plane-hover {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-6px); }

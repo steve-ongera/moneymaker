@@ -3,15 +3,24 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import planeImg from "../src/assets/plane.png";
 
 // Plane CENTRE as a fraction of the stage (0 = left/bottom, 1 = right/top).
-// At 1.00x it sits low-left (slightly cropped by the edge, like Betnare);
-// at full flight it hovers in the upper-right.
+// 1) It flies in from the low-left and reaches the TOP-RIGHT by ~1.9x (Betnare).
+// 2) From there it keeps moving up and down a big range at the end of the
+//    screen: it sinks toward the bottom-right, then climbs back. The trail
+//    follows it the whole time.
 const START_X = 0.065;
 const START_Y = 0.13;
-const END_X = 0.8;
-const END_Y = 0.77;
+const CRUISE_X = 0.81; // x when the plane is at the top of its swing
+const HIGH_Y = 0.77;   // top of the swing (where it arrives)
+const LOW_Y = 0.27;    // bottom of the swing
+const X_SWING = 0.08;  // plane also drifts this much further right when low
 
-// The multiplier at which the plane reaches its upper-right "cruise" spot.
-const FULL_FLIGHT_AT = 4;
+// The multiplier at which the plane arrives at the top-right
+const FULL_FLIGHT_AT = 1.9;
+// < 1 = quicker start (Betnare is already ~45% of the way at 1.2x)
+const FLIGHT_EASE = 0.6;
+
+// One full down-and-up cycle at the end of the screen, in seconds
+const SWAY_PERIOD_S = 6;
 
 // ---- Tail anchor ----------------------------------------------------------
 // The trail must end EXACTLY at the bottom of the plane's tail fin. The anchor
@@ -27,6 +36,11 @@ const TAIL_FY = 0.28;
 // the image and to rotate the tail anchor with it, so they never drift apart.
 const PLANE_TILT_DEG = 8;
 
+// Hover (up/down) motion once flying. The SAME offset moves the plane and the
+// trail's end, so they always bob together. Period in seconds, travel in px.
+const BOB_PERIOD_S = 2.6;
+const BOB_PX = 6;
+
 // Must match the CSS:  .plane-icon { width: clamp(90px, 16%, 240px) }
 const PLANE_W_FRACTION = 0.16;
 const PLANE_W_MIN = 90;
@@ -34,7 +48,7 @@ const PLANE_W_MAX = 240;
 
 function flightProgress(multiplier) {
   const raw = Math.log(Math.max(multiplier, 1)) / Math.log(FULL_FLIGHT_AT);
-  return Math.min(Math.max(raw, 0), 1);
+  return Math.pow(Math.min(Math.max(raw, 0), 1), FLIGHT_EASE);
 }
 
 export default function Plane({ multiplier, crashed, running }) {
@@ -59,6 +73,43 @@ export default function Plane({ multiplier, crashed, running }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  // Small hover (px) + big end-of-screen sway (0 = top, 1 = bottom). Both drive plane AND trail.
+  const [bob, setBob] = useState(0);
+  const [sway, setSway] = useState(0);
+  const progressRef = useRef(0);
+  const swayStartRef = useRef(null);
+
+  useEffect(() => {
+    if (!running) {
+      setBob(0);
+      setSway(0);
+      swayStartRef.current = null;
+      return;
+    }
+    // On a crash we stop updating and keep the last values, so the plane
+    // flies away from where it was instead of snapping.
+    if (crashed) return;
+
+    let id;
+    const start = performance.now();
+    const tick = (now) => {
+      const phase = (((now - start) / 1000) / BOB_PERIOD_S) * Math.PI * 2;
+      setBob(-BOB_PX * (1 - Math.cos(phase)) / 2);
+
+      if (progressRef.current >= 0.999) {
+        // Starts at the top (where it arrives), so there is no jump
+        if (swayStartRef.current === null) swayStartRef.current = now;
+        const sp = (((now - swayStartRef.current) / 1000) / SWAY_PERIOD_S) * Math.PI * 2;
+        setSway((1 - Math.cos(sp)) / 2);
+      } else {
+        setSway(0);
+      }
+      id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [running, crashed]);
 
   // Keep target updated with incoming server multiplier props
   useEffect(() => {
@@ -103,8 +154,9 @@ export default function Plane({ multiplier, crashed, running }) {
   const progress = flightProgress(smoothMultiplier);
 
   // Plane centre, in fractions of the stage
-  const planeX = START_X + progress * (END_X - START_X);
-  const planeY = START_Y + progress * (END_Y - START_Y);
+  progressRef.current = progress;
+  const planeX = START_X + progress * (CRUISE_X - START_X) + sway * X_SWING;
+  const planeY = START_Y + progress * (HIGH_Y - START_Y) - sway * (HIGH_Y - LOW_Y);
   const scale = 1 + progress * 0.04;
 
   // Plane centre in pixels (y measured from the top)
@@ -118,7 +170,7 @@ export default function Plane({ multiplier, crashed, running }) {
   const ly = TAIL_FY * planeW;
   const rad = (PLANE_TILT_DEG * Math.PI) / 180;
   const tailPxX = cx + lx * Math.cos(rad) - ly * Math.sin(rad);
-  const tailPxY = cy + lx * Math.sin(rad) + ly * Math.cos(rad);
+  const tailPxY = cy + lx * Math.sin(rad) + ly * Math.cos(rad) + bob;
 
   // Trail: starts in the bottom-left corner, ends AT the tail anchor
   const BASE = 99.5; // baseline y (svg units, top = 0)
@@ -155,10 +207,11 @@ export default function Plane({ multiplier, crashed, running }) {
         style={{ "--plane-x": planeX, "--plane-y": planeY, "--plane-scale": scale }}
       >
         <div
-          className={`plane-sprite${running && !crashed ? " plane-flying" : ""}`}
+          className="plane-sprite"
           style={{
             backgroundImage: `url(${planeImg})`,
             rotate: `${PLANE_TILT_DEG}deg`,
+            translate: `0 ${bob}px`,
           }}
         />
       </div>
