@@ -2570,7 +2570,7 @@ body:has(.game-header) .notification-stack {
 
 .game-balance { font-size: var(--fs-sm); }
 .game-subbar img,
-.game-subbar svg { max-height: 22px; width: auto; }   /* MONEYMAKER logo */
+.game-subbar svg { max-height: 22px; width: auto; }   /* Betpesa logo */
 
 /* toasts stay clear of the slimmer bars */
 body:has(.game-header) .notification-stack {
@@ -2843,3 +2843,47 @@ body:has(.game-header) .notification-stack {
   filter: hue-rotate(-17deg) brightness(0.94);    /* #ff3b24 -> ~#e5173f */
 }
 .plane-icon.plane-crashed .plane-sprite { filter: hue-rotate(-17deg) brightness(0.94); }
+
+
+/* ==========================================================================
+   28. AUTH: ICON-INSIDE INPUTS + NO NAVBAR ON LOGIN/REGISTER
+   Append this to the END of your main stylesheet.
+   ========================================================================== */
+
+/* Leading icon sits inside the input, on the left */
+.input-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  stroke: var(--text-faint);
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+  transition: stroke var(--dur-fast) var(--ease-out);
+}
+
+/* `.field .…` beats the `.field input` rule so the left padding wins */
+.field .input-with-icon {
+  padding-left: 42px;
+}
+
+.input-group:focus-within .input-icon {
+  stroke: var(--brand-1);
+}
+
+/* No navbar on auth pages, so the page fills the whole viewport */
+.auth-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Auth pages sit outside the normal content width/padding */
+.app-content:has(.auth-page) {
+  max-width: none;
+  padding: 0;
+}

@@ -504,7 +504,7 @@ export default function Dashboard() {
       id: 1,
       name: "John Mwangi",
       role: "Verified Player",
-      text: "MoneyMaker is the most exciting game I've played! The M-Pesa integration makes deposits instant and withdrawals smooth. I've already won over 50,000 KSh!",
+      text: "Betpesa is the most exciting game I've played! The M-Pesa integration makes deposits instant and withdrawals smooth. I've already won over 50,000 KSh!",
       initials: "JM",
     },
     {
@@ -535,7 +535,7 @@ export default function Dashboard() {
              
               <h1 style={styles.heroTitle}>
                 Fly High with{' '}
-                <span style={styles.heroTitleHighlight}>MoneyMaker</span>
+                <span style={styles.heroTitleHighlight}>Betpesa</span>
               </h1>
               <p style={styles.heroSubtitle}>
                 The most thrilling crash game in Kenya. Watch the multiplier soar, 
@@ -557,7 +557,7 @@ export default function Dashboard() {
             <div style={styles.heroImageRight}>
               <img
                 src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=600&q=80"
-                alt="MoneyMaker Aviator Game - Crash Game"
+                alt="Betpesa Aviator Game - Crash Game"
                 style={styles.heroImageRightImg}
               />
               <div style={styles.heroImageRightOverlay}>
@@ -571,7 +571,7 @@ export default function Dashboard() {
       {/* Features Section */}
       <section style={styles.features}>
         <div style={styles.featuresHeader}>
-          <h2 style={styles.featuresTitle}>Why Play MoneyMaker?</h2>
+          <h2 style={styles.featuresTitle}>Why Play Betpesa?</h2>
           <p style={styles.featuresSubtitle}>
             Experience the best crash game with features designed for winners
           </p>
@@ -628,7 +628,7 @@ export default function Dashboard() {
           <div style={styles.testimonialsHeader}>
             <h2 style={styles.testimonialsTitle}>What Players Say</h2>
             <p style={styles.testimonialsSubtitle}>
-              Join thousands of satisfied winners on MoneyMaker
+              Join thousands of satisfied winners on Betpesa
             </p>
           </div>
           <div style={styles.testimonialsGrid}>
@@ -661,7 +661,7 @@ export default function Dashboard() {
         <div style={styles.ctaInner}>
           <h2 style={styles.ctaTitle}>Ready to Win Big?</h2>
           <p style={styles.ctaSubtitle}>
-            Join thousands of players already winning on MoneyMaker. 
+            Join thousands of players already winning on Betpesa. 
             Start with as little as KSh 10 and watch your profits soar!
           </p>
           <div style={styles.ctaActions}>

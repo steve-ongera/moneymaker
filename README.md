@@ -1,4 +1,4 @@
-# MoneyMaker Aviator
+# Betpesa Aviator
 
 A real-time crash/multiplier betting game (Aviator-style) built around a **server-authoritative game engine**, a Django + Channels backend, and a React/Vite frontend. Payments use M-Pesa (Daraja STK Push) and all money is handled as `Decimal` in KES.
 
@@ -74,7 +74,7 @@ Processes that run in production:
 ## 4. Repository layout
 
 ```text
-moneymaker/
+Betpesa/
 ├── README.md
 ├── COPYRIGHT.md
 ├── .env.example
@@ -182,7 +182,7 @@ DEBUG=False
 ALLOWED_HOSTS=yourdomain.com,api.yourdomain.com
 CORS_ALLOWED_ORIGINS=https://yourdomain.com
 
-DATABASE_URL=postgres://user:password@localhost:5432/moneymaker
+DATABASE_URL=postgres://user:password@localhost:5432/Betpesa
 REDIS_URL=redis://localhost:6379/0
 CELERY_BROKER_URL=redis://localhost:6379/1
 CELERY_RESULT_BACKEND=redis://localhost:6379/2
@@ -257,7 +257,7 @@ from celery import Celery
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
-app = Celery("moneymaker")
+app = Celery("Betpesa")
 app.config_from_object("django.conf:settings", namespace="CELERY")
 app.autodiscover_tasks()
 ```
@@ -302,7 +302,7 @@ Keep tasks idempotent. A deposit must never be credited twice, so credit through
 
 ### 12.1 Read this first: what cPanel can and cannot run
 
-MoneyMaker Aviator is not a plain WSGI app. It needs long-running processes and WebSockets.
+Betpesa Aviator is not a plain WSGI app. It needs long-running processes and WebSockets.
 
 | Component | Shared cPanel | VPS / dedicated with cPanel (root access) |
 |---|---|---|
@@ -349,10 +349,10 @@ RewriteRule . /index.html [L]
 
 ### 12.4 Step 3: Deploy the Django API through cPanel (Layouts A and C)
 
-1. Upload the project to `/home/CPANELUSER/moneymaker/` (Git Version Control or File Manager).
+1. Upload the project to `/home/CPANELUSER/Betpesa/` (Git Version Control or File Manager).
 2. Open **Setup Python App** and click **Create Application**:
    - Python version: 3.11 or newer
-   - Application root: `moneymaker/backend`
+   - Application root: `Betpesa/backend`
    - Application URL: `api.yourdomain.com` (create the subdomain first)
    - Startup file: `passenger_wsgi.py`
    - Entry point: `application`
@@ -371,7 +371,7 @@ from config.wsgi import application  # noqa: E402
 4. In the app page, add your environment variables, then enter the virtualenv shown at the top of the page (copy its `source .../activate` command) in **Terminal** and run:
 
 ```bash
-cd ~/moneymaker/backend
+cd ~/Betpesa/backend
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py collectstatic --noinput
@@ -399,14 +399,14 @@ Create one systemd unit per process. Replace `CPANELUSER` and the paths.
 
 ```ini
 [Unit]
-Description=MoneyMaker Aviator ASGI (Daphne)
+Description=Betpesa Aviator ASGI (Daphne)
 After=network.target redis.service
 
 [Service]
 User=CPANELUSER
-WorkingDirectory=/home/CPANELUSER/moneymaker/backend
-EnvironmentFile=/home/CPANELUSER/moneymaker/backend/.env
-ExecStart=/home/CPANELUSER/virtualenv/moneymaker/backend/3.11/bin/daphne -b 127.0.0.1 -p 8001 config.asgi:application
+WorkingDirectory=/home/CPANELUSER/Betpesa/backend
+EnvironmentFile=/home/CPANELUSER/Betpesa/backend/.env
+ExecStart=/home/CPANELUSER/virtualenv/Betpesa/backend/3.11/bin/daphne -b 127.0.0.1 -p 8001 config.asgi:application
 Restart=always
 RestartSec=3
 
@@ -418,14 +418,14 @@ WantedBy=multi-user.target
 
 ```ini
 [Unit]
-Description=MoneyMaker Aviator game engine (single instance)
+Description=Betpesa Aviator game engine (single instance)
 After=network.target redis.service aviator-daphne.service
 
 [Service]
 User=CPANELUSER
-WorkingDirectory=/home/CPANELUSER/moneymaker/backend
-EnvironmentFile=/home/CPANELUSER/moneymaker/backend/.env
-ExecStart=/home/CPANELUSER/virtualenv/moneymaker/backend/3.11/bin/python manage.py run_game_engine
+WorkingDirectory=/home/CPANELUSER/Betpesa/backend
+EnvironmentFile=/home/CPANELUSER/Betpesa/backend/.env
+ExecStart=/home/CPANELUSER/virtualenv/Betpesa/backend/3.11/bin/python manage.py run_game_engine
 Restart=always
 RestartSec=3
 
@@ -437,14 +437,14 @@ WantedBy=multi-user.target
 
 ```ini
 [Unit]
-Description=MoneyMaker Aviator Celery worker
+Description=Betpesa Aviator Celery worker
 After=network.target redis.service
 
 [Service]
 User=CPANELUSER
-WorkingDirectory=/home/CPANELUSER/moneymaker/backend
-EnvironmentFile=/home/CPANELUSER/moneymaker/backend/.env
-ExecStart=/home/CPANELUSER/virtualenv/moneymaker/backend/3.11/bin/celery -A config worker -l info --concurrency=2
+WorkingDirectory=/home/CPANELUSER/Betpesa/backend
+EnvironmentFile=/home/CPANELUSER/Betpesa/backend/.env
+ExecStart=/home/CPANELUSER/virtualenv/Betpesa/backend/3.11/bin/celery -A config worker -l info --concurrency=2
 Restart=always
 RestartSec=5
 
@@ -456,14 +456,14 @@ WantedBy=multi-user.target
 
 ```ini
 [Unit]
-Description=MoneyMaker Aviator Celery beat (single instance)
+Description=Betpesa Aviator Celery beat (single instance)
 After=network.target redis.service
 
 [Service]
 User=CPANELUSER
-WorkingDirectory=/home/CPANELUSER/moneymaker/backend
-EnvironmentFile=/home/CPANELUSER/moneymaker/backend/.env
-ExecStart=/home/CPANELUSER/virtualenv/moneymaker/backend/3.11/bin/celery -A config beat -l info
+WorkingDirectory=/home/CPANELUSER/Betpesa/backend
+EnvironmentFile=/home/CPANELUSER/Betpesa/backend/.env
+ExecStart=/home/CPANELUSER/virtualenv/Betpesa/backend/3.11/bin/celery -A config beat -l info
 Restart=always
 RestartSec=5
 
@@ -510,7 +510,7 @@ Shared hosting cannot keep a worker alive, and Redis is usually missing. A worka
 2. In **Cron Jobs**, run a short-lived worker every minute, guarded by `flock` so runs never overlap:
 
 ```cron
-* * * * * flock -n /tmp/aviator-celery.lock /home/CPANELUSER/virtualenv/moneymaker/backend/3.11/bin/celery -A config worker --beat --loglevel=warning --concurrency=1 --max-tasks-per-child=50 --time-limit=55 >> /home/CPANELUSER/logs/celery.log 2>&1
+* * * * * flock -n /tmp/aviator-celery.lock /home/CPANELUSER/virtualenv/Betpesa/backend/3.11/bin/celery -A config worker --beat --loglevel=warning --concurrency=1 --max-tasks-per-child=50 --time-limit=55 >> /home/CPANELUSER/logs/celery.log 2>&1
 ```
 
 3. Create `/home/CPANELUSER/logs/` first.
@@ -533,8 +533,8 @@ Limits: tasks are delayed by up to a minute, and the host may kill the process. 
 ### 12.9 Updating a live deployment
 
 ```bash
-cd ~/moneymaker && git pull
-source ~/virtualenv/moneymaker/backend/3.11/bin/activate
+cd ~/Betpesa && git pull
+source ~/virtualenv/Betpesa/backend/3.11/bin/activate
 cd backend
 pip install -r requirements.txt
 python manage.py migrate

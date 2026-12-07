@@ -15,7 +15,7 @@ export default function GameHistory() {
 
   return (
     <div className="game-history">
-      {recentRounds.slice(0, 20).map((r) => (
+      {recentRounds.slice(0, 24).map((r) => (
         <span key={r.round_id} className={chipClass(r.crash_multiplier)}>
           {parseFloat(r.crash_multiplier).toFixed(2)}x
         </span>

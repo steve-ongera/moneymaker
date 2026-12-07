@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import Navbar from "./components/Navbar.jsx";
 import Sidebar from "./components/Sidebar.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
@@ -23,6 +23,37 @@ import AdminLiveRound from "./pages/admin/AdminLiveRound.jsx";
 import AdminRoundHistory from "./pages/admin/AdminRoundHistory.jsx";
 import "./styles/admin.css";
 
+// Pages that render full-screen with no navbar / sidebar
+const AUTH_PATHS = ["/login", "/register"];
+
+function PlayerApp() {
+  const { pathname } = useLocation();
+  const isAuthPage = AUTH_PATHS.includes(pathname);
+
+  return (
+    <div className="app-shell">
+      {!isAuthPage && <Navbar />}
+      <div className="app-body">
+        {!isAuthPage && <Sidebar />}
+        <main className="app-content">
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+            <Route path="/play" element={<ProtectedRoute><Aviator /></ProtectedRoute>} />
+            <Route path="/wallet" element={<ProtectedRoute><Wallet /></ProtectedRoute>} />
+            <Route path="/transactions" element={<ProtectedRoute><Transactions /></ProtectedRoute>} />
+            <Route path="/history" element={<ProtectedRoute><BettingHistory /></ProtectedRoute>} />
+            <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </main>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <Routes>
@@ -43,32 +74,8 @@ export default function App() {
         <Route path="transactions" element={<AdminTransactions />} />
       </Route>
 
-      {/* ---------- Player-facing app (unchanged) ---------- */}
-      <Route
-        path="/*"
-        element={
-          <div className="app-shell">
-            <Navbar />
-            <div className="app-body">
-              <Sidebar />
-              <main className="app-content">
-                <Routes>
-                  <Route path="/login" element={<Login />} />
-                  <Route path="/register" element={<Register />} />
-                  <Route path="/terms" element={<Terms />} />
-                  <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-                  <Route path="/play" element={<ProtectedRoute><Aviator /></ProtectedRoute>} />
-                  <Route path="/wallet" element={<ProtectedRoute><Wallet /></ProtectedRoute>} />
-                  <Route path="/transactions" element={<ProtectedRoute><Transactions /></ProtectedRoute>} />
-                  <Route path="/history" element={<ProtectedRoute><BettingHistory /></ProtectedRoute>} />
-                  <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-                  <Route path="*" element={<NotFound />} />
-                </Routes>
-              </main>
-            </div>
-          </div>
-        }
-      />
+      {/* ---------- Player-facing app ---------- */}
+      <Route path="/*" element={<PlayerApp />} />
     </Routes>
   );
 }

@@ -1,6 +1,6 @@
 # COPYRIGHT NOTICE AND SOFTWARE LICENSE
 
-## MoneyMaker Aviator
+## Betpesa Aviator
 
 **Copyright © 2026 Steve Ongera. All rights reserved.**
 
@@ -8,7 +8,7 @@
 
 ## 1. Ownership
 
-MoneyMaker Aviator (the "Software") is the original work of **Steve Ongera** (the "Author"), a software developer specializing in Python, Java, React, asynchronous processing and software optimization.
+Betpesa Aviator (the "Software") is the original work of **Steve Ongera** (the "Author"), a software developer specializing in Python, Java, React, asynchronous processing and software optimization.
 
 This includes, without limitation:
 
@@ -30,7 +30,7 @@ No licence, right or permission is granted to any person except as stated in wri
 4. host, deploy or operate it as a service for yourself or others;
 5. reverse engineer, decompile or disassemble it, except where applicable law expressly allows this despite this restriction;
 6. remove or alter this notice or any authorship or copyright marking;
-7. use the Author's name, or the name "MoneyMaker Aviator", to endorse or promote any product without written consent.
+7. use the Author's name, or the name "Betpesa Aviator", to endorse or promote any product without written consent.
 
 Access to the source code, for example for review, development or hosting, does not transfer ownership or grant any of the rights above.
 
@@ -78,14 +78,14 @@ Location: Kenya
 Add this to the top of each source file:
 
 ```python
-# MoneyMaker Aviator
+# Betpesa Aviator
 # Copyright (c) 2026 Steve Ongera. All rights reserved.
 # Proprietary and confidential. Unauthorized copying, modification or
 # distribution of this file, via any medium, is strictly prohibited.
 ```
 
 ```javascript
-// MoneyMaker Aviator
+// Betpesa Aviator
 // Copyright (c) 2026 Steve Ongera. All rights reserved.
 // Proprietary and confidential. Unauthorized copying, modification or
 // distribution of this file, via any medium, is strictly prohibited.

@@ -72,7 +72,7 @@ export default function AdminLogin() {
       <div className="admin-auth-card">
         <div className="admin-auth-header">
           <div className="admin-auth-brand">
-            MoneyMaker <span>Admin</span>
+            Betpesa <span>Admin</span>
           </div>
           <h1 className="admin-auth-title">
             {step === 1 ? "Welcome Back" : "Verify Your Identity"}

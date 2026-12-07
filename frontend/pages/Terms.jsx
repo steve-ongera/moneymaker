@@ -95,7 +95,7 @@ export default function Terms() {
 
       <div style={styles.card}>
         <p style={styles.paragraph}>
-          Welcome to <span style={styles.highlight}>MoneyMaker</span>, Kenya's premier provably fair crash game platform. 
+          Welcome to <span style={styles.highlight}>Betpesa</span>, Kenya's premier provably fair crash game platform. 
           By using our platform, you agree to these Terms & Conditions. You must be at least 
           <span style={styles.highlight}> 18 years old</span> and a resident of 
           <span style={styles.highlight}> Kenya</span> with a valid 
@@ -111,7 +111,7 @@ export default function Terms() {
           <span style={styles.highlight}> Kenya's Data Protection Act (2019)</span> and never 
           share it without your consent. Violation of these terms may result in account suspension 
           or permanent ban. For questions, contact us at 
-          <span style={styles.highlight}> support@moneymaker.co.ke</span> or 
+          <span style={styles.highlight}> support@Betpesa.co.ke</span> or 
           <span style={styles.highlight}> +254 700 123 956</span> (Mon-Fri, 9AM-6PM EAT).
         </p>
 

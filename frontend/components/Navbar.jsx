@@ -63,7 +63,7 @@ export default function Navbar() {
         </div>
 
         <div className="game-subbar">
-          <Link to="/" className="navbar-brand">MONEYMAKER</Link>
+          <Link to="/" className="navbar-brand">Betpesa</Link>
 
           <div className="game-subbar-right">
             <span className="game-balance">
@@ -171,7 +171,7 @@ export default function Navbar() {
             <path d="M2 17l10 5 10-5"/>
             <path d="M2 12l10 5 10-5"/>
           </svg>
-          MONEYMAKER
+          Betpesa
         </Link>
       </div>
 

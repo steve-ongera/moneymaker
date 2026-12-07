@@ -60,7 +60,7 @@ export default function AdminSidebar({ isOpen, onClose }) {
       <aside className={`admin-sidebar ${isOpen ? 'open' : ''}`}>
         {/* Brand - Fixed at top */}
         <div className="admin-sidebar-brand">
-          MoneyMaker <span>Admin</span>
+          Betpesa <span>Admin</span>
         </div>
         
         {/* Scrollable content area */}

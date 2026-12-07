@@ -73,7 +73,7 @@ export default function Sidebar() {
               <path d="M2 17l10 5 10-5"/>
               <path d="M2 12l10 5 10-5"/>
             </svg>
-            MONEYMAKER
+            Betpesa
           </Link>
           <button className="sidebar-drawer-close" onClick={close} aria-label="Close menu">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
