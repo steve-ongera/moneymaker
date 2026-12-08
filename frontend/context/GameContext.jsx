@@ -34,7 +34,7 @@ function extrapolate(anchorMultiplier, dtSeconds) {
 export function GameProvider({ children }) {
   const auth = useContext(AuthContext);
   const wallet = useContext(WalletContext);
-  const { syncFromServerTime } = useServerTime();
+  const { syncFromServerTime, offsetMs } = useServerTime(); // CHANGED: also take offsetMs
 
   // Keep the latest wallet in a ref so callbacks below stay referentially
   // stable. Depending on `wallet` directly re-created syncFromRest on every
@@ -330,6 +330,7 @@ export function GameProvider({ children }) {
         recentRounds,
         notifications,
         lastCrash,
+        serverOffsetMs: offsetMs, // CHANGED: server clock minus device clock
         placeBet,
         cashOutBet,
         refreshHistory: loadHistory,

@@ -1,55 +1,54 @@
 //components/Countdown.jsx
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { GameContext } from "../context/GameContext.jsx";
 
 const DEFAULT_TOTAL_SECONDS = 10;
 
-// Parse a server timestamp safely. If it has no timezone designator
-// (no "Z" and no +hh:mm / -hh:mm), treat it as UTC instead of letting the
-// browser guess the device's local timezone (which differs between devices).
-function parseServerTime(value) {
-  if (value == null) return NaN;
-  if (typeof value === "number") return value;
-  let s = String(value).trim().replace(" ", "T");
-  const hasTimezone = /(Z|[+-]\d{2}:?\d{2})$/i.test(s);
-  if (!hasTimezone) s += "Z";
-  return new Date(s).getTime();
-}
+export default function Countdown({ closesAt }) {
+  const game = useContext(GameContext);
+  const opensAt = game?.round?.betting_opens_at;
 
-// `serverTime` is optional. If your round payload includes the server's
-// current time, pass it in and the countdown will ignore the device clock.
-export default function Countdown({ closesAt, serverTime }) {
+  // Offset between the server clock and this device's clock. Kept in a ref
+  // so the ticking interval always reads the latest value without restarting.
+  const offsetRef = useRef(0);
+  offsetRef.current = game?.serverOffsetMs ?? 0;
+
   const [remaining, setRemaining] = useState(0);
-  const [progress, setProgress] = useState(100);
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     if (!closesAt) return;
-
-    const target = parseServerTime(closesAt);
+    const target = new Date(closesAt).getTime();
     if (Number.isNaN(target)) return;
 
-    // Clock skew between server and this device (0 if serverTime not provided)
-    const serverNow = serverTime ? parseServerTime(serverTime) : NaN;
-    const skew = Number.isNaN(serverNow) ? 0 : serverNow - Date.now();
-    const now = () => Date.now() + skew;
+    // Server-accurate "now", independent of how wrong the device clock is.
+    const now = () => Date.now() + offsetRef.current;
 
-    const initialDiff = Math.max(0, target - now());
-    // Use the real window if it's longer than the default, so the bar
-    // matches what the user sees (e.g. 13s instead of an assumed 10s).
-    const totalTime = Math.max(DEFAULT_TOTAL_SECONDS, initialDiff / 1000);
+    // Total window: use the real open->close span when we have it (REST sync),
+    // otherwise fall back to what we first see remaining. It only ever grows,
+    // so the bar can't overshoot if the first reading was a partial window.
+    let total = DEFAULT_TOTAL_SECONDS;
+    const opens = opensAt ? new Date(opensAt).getTime() : NaN;
+    if (!Number.isNaN(opens) && target > opens) {
+      total = (target - opens) / 1000;
+    } else {
+      total = Math.max(DEFAULT_TOTAL_SECONDS, Math.max(0, target - now()) / 1000);
+    }
 
     const tick = () => {
-      const diff = Math.max(0, target - now());
-      setRemaining(diff / 1000);
+      const diff = Math.max(0, target - now()) / 1000;
+      if (diff > total) total = diff;
+      setRemaining(diff);
 
       // Calculate progress percentage for the bar
-      const elapsed = totalTime - diff / 1000;
-      const pct = Math.min(100, Math.max(0, (elapsed / totalTime) * 100));
+      const elapsed = total - diff;
+      const pct = Math.min(100, Math.max(0, (elapsed / total) * 100));
       setProgress(pct);
     };
     tick();
     const id = setInterval(tick, 100);
     return () => clearInterval(id);
-  }, [closesAt, serverTime]);
+  }, [closesAt, opensAt]);
 
   if (!closesAt) return null;
 
