@@ -52,4 +52,8 @@ urlpatterns = [
     path("admin/transactions/", views.AdminTransactionsListView.as_view(), name="admin-transactions"),
     path("admin/rounds/", views.AdminRoundsListView.as_view(), name="admin-rounds"),
     path("admin/rounds/current/", views.AdminCurrentRoundView.as_view(), name="admin-current-round"),
+
+    # DEBUG-only: override the current round's crash point while betting is open
+    # (the view itself returns 404 whenever settings.DEBUG is False)
+    path("admin/rounds/current/crash-point/", views.AdminSetCrashPointView.as_view(), name="admin-set-crash-point"),
 ]

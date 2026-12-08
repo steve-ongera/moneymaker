@@ -949,6 +949,7 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.hashers import check_password, make_password
 from django.core.mail import send_mail
 from django.conf import settings
+from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.utils import timezone
 from rest_framework import generics, status
@@ -1258,6 +1259,7 @@ class AdminCurrentRoundView(APIView):
             return Response({
                 "round": None,
                 "crash_multiplier": None,
+                "can_edit_crash_point": settings.DEBUG,
                 "bets": [],
                 "total_staked": "0",
                 "total_payout": "0",
@@ -1283,13 +1285,67 @@ class AdminCurrentRoundView(APIView):
         return Response({
             "round": round_obj.public_dict(reveal_seed=True),
             "crash_multiplier": str(round_obj.crash_multiplier),  # admin-only: pre-committed crash point
+            "can_edit_crash_point": settings.DEBUG,               # True only in DEBUG
             "bets": AdminBetSerializer(bets, many=True).data,
             "total_staked": str(total_staked),
             "total_payout": str(total_payout),
             "running_profit": str(total_staked - total_payout),
         })
-        
-        
+
+
+# ============================================================
+# DEBUG-ONLY: override the current round's crash point while betting is open
+# ============================================================
+class AdminSetCrashPointView(APIView):
+    """
+    DEBUG-ONLY test tool. Overrides the crash point of the current round while
+    betting is still open. Refused outright when settings.DEBUG is False.
+    NOTE: an overridden round will intentionally FAIL provably-fair verification.
+    """
+    permission_classes = [IsPlatformAdmin]
+
+    MIN_CRASH = Decimal("1.00")
+    MAX_CRASH = Decimal("1000.00")
+
+    def post(self, request):
+        if not settings.DEBUG:
+            return Response({"error": {"message": "Not available."}}, status=status.HTTP_404_NOT_FOUND)
+
+        raw = str(request.data.get("crash_multiplier", "")).lower().replace("x", "").strip()
+        try:
+            value = Decimal(raw).quantize(Decimal("0.01"))
+        except Exception:
+            return Response({"error": {"message": "Invalid multiplier."}}, status=status.HTTP_400_BAD_REQUEST)
+        if not (self.MIN_CRASH <= value <= self.MAX_CRASH):
+            return Response(
+                {"error": {"message": f"Must be between {self.MIN_CRASH} and {self.MAX_CRASH}."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        with transaction.atomic():
+            # Row lock: the engine takes the same lock when it starts the round,
+            # so an edit can never land half-way through the start.
+            round_obj = GameRound.objects.select_for_update().order_by("-id").first()
+            if not round_obj:
+                return Response({"error": {"message": "No round."}}, status=status.HTTP_400_BAD_REQUEST)
+            if round_obj.status != GameRound.Status.BETTING_OPEN:
+                return Response(
+                    {"error": {"message": "Round already started — crash point is locked."}},
+                    status=status.HTTP_409_CONFLICT,
+                )
+            old = round_obj.crash_multiplier
+            round_obj.crash_multiplier = value
+            round_obj.save(update_fields=["crash_multiplier"])
+
+        _log(
+            request.user,
+            "admin.crash_point_overridden",
+            {"round_id": round_obj.round_id, "old": str(old), "new": str(value), "debug": True},
+            request,
+        )
+
+        return Response({"success": True, "round_id": round_obj.round_id, "crash_multiplier": str(value)})
+
 
 from .models import EngineControl
 

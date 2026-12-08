@@ -143,14 +143,25 @@ export async function getAdminTransactions({ page = 1, txType = "", search = "" 
   return data;
 }
 
-export async function getAdminRounds({ page = 1 } = {}) {
-  const { data } = await adminClient.get("/admin/rounds/", { params: { page } });
-  return data;
+export async function getAdminRounds({ page = 1, pageSize } = {}) {
+  const { data } = await adminClient.get("/admin/rounds/", {
+    params: { page, page_size: pageSize || undefined },
+  });
+  return data; // { count, next, previous, results: [{ round_id, crash_multiplier, total_staked, total_payout, bet_count, profit, ... }] }
 }
 
 export async function getAdminCurrentRound() {
   const { data } = await adminClient.get("/admin/rounds/current/");
-  return data;
+  return data; // { round, crash_multiplier, can_edit_crash_point, bets, ... }
+}
+
+// DEBUG-only: override the current round's crash point while betting is open.
+// The backend returns 404 unless settings.DEBUG is True, and 409 once the round has started.
+export async function setAdminCrashPoint(value) {
+  const { data } = await adminClient.post("/admin/rounds/current/crash-point/", {
+    crash_multiplier: String(value),
+  });
+  return data; // { success, round_id, crash_multiplier }
 }
 
 // ============================================================

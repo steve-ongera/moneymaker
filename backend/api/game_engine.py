@@ -154,9 +154,11 @@ class RoundEngine:
             await asyncio.sleep(0.1)
             betting_elapsed += Decimal('0.1')
 
-        round_obj.status = GameRound.Status.RUNNING
-        round_obj.started_at = timezone.now()
-        await self._save(round_obj)
+        # Start the round under a row lock and re-read it from the DB, so the
+        # engine always runs with the crash_multiplier currently stored (this is
+        # what lets the DEBUG-only admin override take effect) and never
+        # overwrites it with a stale in-memory copy.
+        round_obj = await sync_to_async(self._start_round_sync)(round_obj)
 
         await self._broadcast({
             "type": "round.running",
@@ -172,6 +174,19 @@ class RoundEngine:
         self._paused_at = None
 
         await asyncio.sleep(settings.AVIATOR_WAITING_DURATION_SECONDS)
+
+    def _start_round_sync(self, round_obj: GameRound) -> GameRound:
+        """
+        Flip the round to RUNNING under select_for_update. The admin
+        crash-point override takes the same lock, so an edit can never land
+        half-way through the start. Only status/started_at are written.
+        """
+        with transaction.atomic():
+            locked = GameRound.objects.select_for_update().get(pk=round_obj.pk)
+            locked.status = GameRound.Status.RUNNING
+            locked.started_at = timezone.now()
+            locked.save(update_fields=["status", "started_at"])
+        return locked  # carries the latest crash_multiplier from the DB
 
     async def _run_multiplier_loop(self, round_obj: GameRound):
         """Runs the multiplier loop with mid-round pause support."""
