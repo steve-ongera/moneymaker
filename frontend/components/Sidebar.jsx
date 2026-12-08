@@ -1,12 +1,15 @@
 //components/Sidebar.jsx
 import { useEffect, useState } from "react";
-import { NavLink, Link, useNavigate } from "react-router-dom";
+import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.js";
 
+// CHANGED: Deposit + Withdraw added. `tab` marks links that share /wallet.
 const LINKS = [
   { to: "/", icon: "bi-speedometer2", label: "Dashboard" },
-  { to: "/play", icon: "bi-controller", label: "Play" },
-  { to: "/wallet", icon: "bi-wallet2", label: "Wallet" },
+  { to: "/play", icon: "bi-controller", label: "Play Aviator" },
+  { to: "/wallet?tab=deposit", icon: "bi-arrow-down-circle", label: "Deposit", tab: "deposit" },
+  { to: "/wallet?tab=withdraw", icon: "bi-arrow-up-circle", label: "Withdraw", tab: "withdraw" },
+  { to: "/wallet", icon: "bi-wallet2", label: "Wallet", tab: null },
   { to: "/transactions", icon: "bi-receipt", label: "Transactions" },
   { to: "/history", icon: "bi-clock-history", label: "Bet History" },
   { to: "/profile", icon: "bi-person-circle", label: "Profile" },
@@ -16,6 +19,7 @@ export default function Sidebar() {
   const [open, setOpen] = useState(false);
   const { logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname, search } = useLocation(); // CHANGED: needed for tab-aware active state
 
   useEffect(() => {
     const toggle = () => setOpen((o) => !o);
@@ -40,13 +44,23 @@ export default function Sidebar() {
     navigate("/login");
   };
 
+  // CHANGED: /wallet links are active by ?tab=, every other link by path.
+  const isLinkActive = (link, isActive) => {
+    if (link.tab === undefined) return isActive;
+    if (pathname !== "/wallet") return false;
+    const currentTab = new URLSearchParams(search).get("tab");
+    return link.tab === null ? !currentTab : currentTab === link.tab;
+  };
+
   const links = (
     <>
       {LINKS.map((link) => (
         <NavLink
           key={link.to}
           to={link.to}
-          className={({ isActive }) => (isActive ? "sidebar-link active" : "sidebar-link")}
+          className={({ isActive }) =>
+            isLinkActive(link, isActive) ? "sidebar-link active" : "sidebar-link"
+          }
           end={link.to === "/"}
           onClick={close}
         >

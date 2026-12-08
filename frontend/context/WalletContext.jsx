@@ -1,9 +1,11 @@
 //context/WalletContext.jsx
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import * as api from "../services/api.js";
 import { AuthContext } from "./AuthContext.jsx";
 
 export const WalletContext = createContext(null);
+
+const NOTICE_MS = 6000;
 
 export function WalletProvider({ children }) {
   const auth = useContext(AuthContext);
@@ -14,6 +16,24 @@ export function WalletProvider({ children }) {
   const [isProcessingDeposit, setIsProcessingDeposit] = useState(false);
   const [depositStatus, setDepositStatus] = useState(null);
   const [pollInterval, setPollInterval] = useState(null);
+  const [notice, setNotice] = useState(null); // { id, kind, text } — success toast for deposit/withdraw
+  const noticeTimerRef = useRef(null);
+
+  const dismissNotice = useCallback(() => {
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = null;
+    setNotice(null);
+  }, []);
+
+  const showNotice = useCallback((kind, text) => {
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    setNotice({ id: Date.now(), kind, text });
+    noticeTimerRef.current = setTimeout(() => setNotice(null), NOTICE_MS);
+  }, []);
+
+  useEffect(() => () => {
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+  }, []);
 
   const refreshWallet = useCallback(async () => {
     if (!auth?.isAuthenticated) return;
@@ -46,13 +66,14 @@ export function WalletProvider({ children }) {
     }
 
     setIsProcessingDeposit(true);
-    setDepositStatus({ status: "PENDING", message: "Initiating payment..." });
+    setDepositStatus({ action: "deposit", status: "PENDING", message: "Initiating payment..." });
 
     try {
       const response = await api.initiateDeposit({ phoneNumber, amount });
-      
+
       if (response.success) {
         setDepositStatus({
+          action: "deposit",
           status: "PENDING",
           message: "STK Push sent. Please check your phone and enter M-Pesa PIN.",
           checkoutRequestId: response.data.checkout_request_id,
@@ -66,17 +87,23 @@ export function WalletProvider({ children }) {
           // onSuccess
           (result) => {
             setDepositStatus({
+              action: "deposit",
               status: "COMPLETED",
               message: "Payment successful! Your wallet has been credited.",
               data: result.data,
             });
             setIsProcessingDeposit(false);
+            showNotice(
+              "success",
+              `Deposit of KSh ${Number(amount).toLocaleString()} successful. Your wallet has been credited.`
+            );
             refreshWallet();
             refreshTransactions();
           },
           // onError
           (error) => {
             setDepositStatus({
+              action: "deposit",
               status: "FAILED",
               message: error || "Payment failed. Please try again.",
             });
@@ -85,6 +112,7 @@ export function WalletProvider({ children }) {
           // onTimeout
           (timeoutMsg) => {
             setDepositStatus({
+              action: "deposit",
               status: "TIMEOUT",
               message: timeoutMsg || "Payment timeout. Please check your M-Pesa statement.",
             });
@@ -96,6 +124,7 @@ export function WalletProvider({ children }) {
         return response;
       } else {
         setDepositStatus({
+          action: "deposit",
           status: "FAILED",
           message: response.error || "Failed to initiate payment.",
         });
@@ -104,20 +133,22 @@ export function WalletProvider({ children }) {
       }
     } catch (error) {
       setDepositStatus({
+        action: "deposit",
         status: "FAILED",
         message: error.message || "Failed to initiate payment.",
       });
       setIsProcessingDeposit(false);
       throw error;
     }
-  }, [auth?.isAuthenticated, refreshWallet, refreshTransactions]);
+  }, [auth?.isAuthenticated, refreshWallet, refreshTransactions, showNotice]);
 
   const checkDepositStatus = useCallback(async (checkoutRequestId) => {
     try {
       const response = await api.checkDepositStatus(checkoutRequestId);
       setDepositStatus({
+        action: "deposit",
         status: response.status,
-        message: response.status === "COMPLETED" 
+        message: response.status === "COMPLETED"
           ? "Payment successful! Your wallet has been credited."
           : response.status === "FAILED"
           ? response.data?.result_desc || "Payment failed"
@@ -126,6 +157,7 @@ export function WalletProvider({ children }) {
       });
 
       if (response.status === "COMPLETED") {
+        showNotice("success", "Deposit successful. Your wallet has been credited.");
         refreshWallet();
         refreshTransactions();
         setIsProcessingDeposit(false);
@@ -146,7 +178,7 @@ export function WalletProvider({ children }) {
       console.error("Error checking deposit status:", error);
       throw error;
     }
-  }, [pollInterval, refreshWallet, refreshTransactions]);
+  }, [pollInterval, refreshWallet, refreshTransactions, showNotice]);
 
   const resetDepositState = useCallback(() => {
     if (pollInterval) {
@@ -166,51 +198,44 @@ export function WalletProvider({ children }) {
     }
 
     setIsProcessingDeposit(true);
-    setDepositStatus({ status: "PENDING", message: "Processing withdrawal..." });
+    setDepositStatus({ action: "withdraw", status: "PENDING", message: "Processing withdrawal..." });
 
     try {
       const response = await api.initiateWithdrawal({ amount });
-      
+
       if (response.success) {
+        const text = `Withdrawal of KSh ${Number(amount).toLocaleString()} submitted successfully.`;
         setDepositStatus({
-          status: "PENDING",
-          message: "Withdrawal request submitted successfully. Processing...",
+          action: "withdraw",
+          status: "COMPLETED",
+          message: text,
           data: response.data,
         });
-        
-        // Refresh wallet after withdrawal
+        showNotice("success", text);
+
         refreshWallet();
         refreshTransactions();
         setIsProcessingDeposit(false);
-        
-        // Auto clear status after 5 seconds
-        setTimeout(() => {
-          if (depositStatus?.status === "PENDING") {
-            setDepositStatus({
-              status: "COMPLETED",
-              message: `Withdrawal of KSh ${amount} submitted successfully.`,
-            });
-          }
-        }, 5000);
-        
         return response;
       } else {
         setDepositStatus({
+          action: "withdraw",
           status: "FAILED",
-          message: response.error || "Failed to process withdrawal.",
+          message: response.error?.message || response.error || "Failed to process withdrawal.",
         });
         setIsProcessingDeposit(false);
-        throw new Error(response.error || "Failed to process withdrawal");
+        throw new Error(response.error?.message || response.error || "Failed to process withdrawal");
       }
     } catch (error) {
       setDepositStatus({
+        action: "withdraw",
         status: "FAILED",
         message: error.message || "Failed to process withdrawal.",
       });
       setIsProcessingDeposit(false);
       throw error;
     }
-  }, [auth?.isAuthenticated, refreshWallet, refreshTransactions]);
+  }, [auth?.isAuthenticated, refreshWallet, refreshTransactions, showNotice]);
 
   // ============================================================
   // Cleanup polling on unmount
@@ -238,6 +263,8 @@ export function WalletProvider({ children }) {
         loading,
         isProcessingDeposit,
         depositStatus,
+        notice,
+        dismissNotice,
         refreshWallet,
         refreshTransactions,
         setBalanceFromServer,

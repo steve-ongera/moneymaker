@@ -13,6 +13,11 @@ from django.conf import settings
 import secrets
 from datetime import timedelta
 
+from django.db import transaction
+from django.db.models import Sum
+from .models import Wallet   # add to your existing models import
+from .serializers import DAILY_WITHDRAWAL_LIMIT   # add to your existing serializers import
+
 from django.contrib.auth.hashers import check_password, make_password
 from rest_framework.throttling import AnonRateThrottle
 
@@ -612,6 +617,8 @@ class MpesaCallbackView(APIView):
 class WithdrawalInitiateView(APIView):
     """
     Initiate a withdrawal request.
+    Limits: KES 100 min / KES 70,000 max per withdrawal (serializer),
+    KES 100,000 per rolling 24 hours (checked here under a wallet lock).
     """
     permission_classes = [IsAuthenticated]
 
@@ -624,21 +631,52 @@ class WithdrawalInitiateView(APIView):
         reference = f"WTH{timezone.now().strftime('%Y%m%d%H%M%S')}{request.user.id}"
 
         try:
-            # Deduct from wallet
-            wallet = WalletService.withdraw(
-                user=request.user,
-                amount=amount,
-                reference=reference
-            )
+            WalletService.get_or_create_wallet(request.user)
 
-            # Create withdrawal record
-            withdrawal = Withdrawal.objects.create(
-                user=request.user,
-                amount=amount,
-                method="MPESA",
-                status=Withdrawal.Status.PENDING,
-                reference=reference,
-            )
+            with transaction.atomic():
+                # Lock this user's wallet so two simultaneous requests can't both
+                # pass the daily-limit check.
+                Wallet.objects.select_for_update().get(user=request.user)
+
+                window_start = timezone.now() - timedelta(hours=24)
+                used = (
+                    Withdrawal.objects.filter(user=request.user, created_at__gte=window_start)
+                    .exclude(status__in=[Withdrawal.Status.FAILED, Withdrawal.Status.REJECTED])
+                    .aggregate(v=Sum("amount"))["v"]
+                    or Decimal("0")
+                )
+                remaining = DAILY_WITHDRAWAL_LIMIT - used
+                if amount > remaining:
+                    if remaining <= 0:
+                        message = (
+                            f"Daily withdrawal limit of KES {DAILY_WITHDRAWAL_LIMIT:,} reached. "
+                            "Please try again later."
+                        )
+                    else:
+                        message = (
+                            f"Daily withdrawal limit is KES {DAILY_WITHDRAWAL_LIMIT:,}. "
+                            f"You can withdraw up to KES {remaining:,.2f} more in the next 24 hours."
+                        )
+                    return Response(
+                        {"success": False, "error": {"message": message}},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+                # Deduct from wallet
+                wallet = WalletService.withdraw(
+                    user=request.user,
+                    amount=amount,
+                    reference=reference,
+                )
+
+                # Create withdrawal record
+                withdrawal = Withdrawal.objects.create(
+                    user=request.user,
+                    amount=amount,
+                    method="MPESA",
+                    status=Withdrawal.Status.PENDING,
+                    reference=reference,
+                )
 
             _log(request.user, "withdrawal.initiated", {
                 "withdrawal_id": str(withdrawal.id),
@@ -667,14 +705,14 @@ class WithdrawalInitiateView(APIView):
         except InsufficientBalance as e:
             return Response({
                 "success": False,
-                "error": str(e),
+                "error": {"message": str(e)},
             }, status=status.HTTP_400_BAD_REQUEST)
 
         except Exception as e:
             logger.error(f"Withdrawal initiation error: {str(e)}")
             return Response({
                 "success": False,
-                "error": "Failed to initiate withdrawal.",
+                "error": {"message": "Failed to initiate withdrawal."},
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 

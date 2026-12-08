@@ -2883,3 +2883,65 @@ body:has(.game-header) .notification-stack {
   height: 100%;
   stroke: none;   /* the .game-menu-link svg rule must not outline it */
 }
+
+
+/* ==========================================================================
+   30. DEPOSIT / WITHDRAW on small devices. KEEP LAST.
+   ========================================================================== */
+
+/* ---- /play top bar: Deposit + Withdraw group ------------------------------ */
+.game-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+@media (max-width: 480px) {
+  .game-topbar { padding: 0 var(--sp-2); }
+  .game-topbar-actions { gap: var(--sp-2); }
+  .game-exit,
+  .game-deposit { font-size: var(--fs-sm); gap: 4px; }
+  .game-exit svg,
+  .game-deposit svg { width: 14px; height: 14px; }
+}
+
+/* ---- Other pages: compact buttons in the navbar (phones / tablets) -------- */
+.navbar-quick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+@media (min-width: 1024px) {
+  .navbar-quick { display: none; }   /* the link row already has them */
+}
+
+.navbar-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.navbar-quick-btn:active { transform: scale(0.96); }
+.navbar-quick-btn.deposit {
+  background: var(--brand-gradient);
+  color: var(--text-on-brand);
+}
+.navbar-quick-btn.withdraw {
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+/* very narrow phones: keep logo + balance + two buttons on one row */
+@media (max-width: 420px) {
+  .navbar { padding: 0 var(--sp-2); gap: var(--sp-2); }
+  .navbar-right { gap: 4px; }
+  .navbar-quick { gap: 4px; }
+  .navbar-quick-btn { padding: 5px 8px; font-size: var(--fs-2xs); }
+  .navbar-balance { padding: 4px 8px; font-size: var(--fs-xs); }
+  .navbar-balance .currency { display: none; }
+  .navbar .brand-logo { height: 24px; }
+}

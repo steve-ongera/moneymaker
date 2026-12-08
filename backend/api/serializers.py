@@ -172,6 +172,13 @@ class DepositSerializer(serializers.ModelSerializer):
 # ============================================================
 # Withdrawals
 # ============================================================
+MIN_DEPOSIT_AMOUNT = Decimal("20")
+MIN_WITHDRAWAL_AMOUNT = Decimal("100")
+MAX_WITHDRAWAL_AMOUNT = Decimal("70000")     # per withdrawal
+DAILY_WITHDRAWAL_LIMIT = Decimal("100000")   # rolling 24 hours
+
+# ...
+
 class WithdrawalInitiateSerializer(serializers.Serializer):
     amount = serializers.CharField()
 
@@ -181,7 +188,11 @@ class WithdrawalInitiateSerializer(serializers.Serializer):
         except (InvalidOperation, TypeError):
             raise serializers.ValidationError("Invalid amount.")
         if amount < MIN_WITHDRAWAL_AMOUNT:
-            raise serializers.ValidationError(f"Minimum withdrawal is KES {MIN_WITHDRAWAL_AMOUNT}.")
+            raise serializers.ValidationError(f"Minimum withdrawal is KES {MIN_WITHDRAWAL_AMOUNT:,}.")
+        if amount > MAX_WITHDRAWAL_AMOUNT:
+            raise serializers.ValidationError(
+                f"Maximum withdrawal is KES {MAX_WITHDRAWAL_AMOUNT:,} per transaction."
+            )
         return amount
 
 

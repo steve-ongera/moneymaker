@@ -54,13 +54,23 @@ export default function Navbar() {
             Exit Game
           </Link>
 
-          <Link to="/wallet" className="game-deposit">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="2" y="5" width="20" height="14" rx="2" ry="2" />
-              <line x1="2" y1="10" x2="22" y2="10" />
-            </svg>
-            Deposit
-          </Link>
+          {/* CHANGED: Deposit + Withdraw side by side */}
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Link to="/wallet?tab=deposit" className="game-deposit">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="2" y="5" width="20" height="14" rx="2" ry="2" />
+                <line x1="2" y1="10" x2="22" y2="10" />
+              </svg>
+              Deposit
+            </Link>
+            <Link to="/wallet?tab=withdraw" className="game-deposit">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="12" y1="19" x2="12" y2="5" />
+                <polyline points="5 12 12 5 19 12" />
+              </svg>
+              Withdraw
+            </Link>
+          </div>
         </div>
 
         <div className="game-subbar">
@@ -111,6 +121,21 @@ export default function Navbar() {
                     <span className="game-menu-name">{user?.username}</span>
                   </div>
 
+                  {/* CHANGED: Deposit + Withdraw entries */}
+                  <Link to="/wallet?tab=deposit" className="game-menu-link" role="menuitem">
+                    <svg viewBox="0 0 24 24" fill="none" strokeWidth="2">
+                      <line x1="12" y1="5" x2="12" y2="19" />
+                      <polyline points="19 12 12 19 5 12" />
+                    </svg>
+                    Deposit
+                  </Link>
+                  <Link to="/wallet?tab=withdraw" className="game-menu-link" role="menuitem">
+                    <svg viewBox="0 0 24 24" fill="none" strokeWidth="2">
+                      <line x1="12" y1="19" x2="12" y2="5" />
+                      <polyline points="5 12 12 5 19 12" />
+                    </svg>
+                    Withdraw
+                  </Link>
                   <Link to="/wallet" className="game-menu-link" role="menuitem">
                     <svg viewBox="0 0 24 24" fill="none" strokeWidth="2">
                       <rect x="2" y="5" width="20" height="14" rx="2" ry="2" />
@@ -158,7 +183,7 @@ export default function Navbar() {
     );
   }
 
-  // ---- Every other page: original navbar, unchanged ----
+  // ---- Every other page: original navbar + Deposit / Withdraw links ----
   return (
     <nav className="navbar">
       <div className="navbar-left">
@@ -187,6 +212,21 @@ export default function Navbar() {
               <polyline points="12 6 12 12 16 14"/>
             </svg>
             Play
+          </Link>
+          {/* CHANGED: Deposit + Withdraw */}
+          <Link to="/wallet?tab=deposit">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <polyline points="19 12 12 19 5 12"/>
+            </svg>
+            Deposit
+          </Link>
+          <Link to="/wallet?tab=withdraw">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="12" y1="19" x2="12" y2="5"/>
+              <polyline points="5 12 12 5 19 12"/>
+            </svg>
+            Withdraw
           </Link>
           <Link to="/wallet">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

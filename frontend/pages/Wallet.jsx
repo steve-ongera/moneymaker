@@ -1,11 +1,14 @@
 //pages/Wallet.jsx
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import WalletBalance from "../components/WalletBalance.jsx";
 import { useWallet } from "../context/WalletContext.jsx";
 
 const QUICK_AMOUNTS = [100, 250, 500, 1000];
 const MIN_DEPOSIT = 10;
 const MIN_WITHDRAWAL = 100;
+const MAX_WITHDRAWAL = 70000; // per withdrawal — keep in sync with MAX_WITHDRAWAL_AMOUNT on the server
+const DAILY_WITHDRAWAL_LIMIT = 100000; // per rolling 24h — enforced by the server
 
 const TABS = [
   { id: "deposit", label: "Deposit" },
@@ -35,6 +38,38 @@ const s = {
   },
   balanceBox: {
     padding: 20,
+  },
+
+  // success toast
+  toast: {
+    position: "fixed",
+    top: 16,
+    left: "50%",
+    transform: "translateX(-50%)",
+    zIndex: 1000,
+    width: "min(92vw, 440px)",
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+    padding: "12px 14px",
+    background: "var(--green-tint)",
+    color: "var(--green)",
+    border: "1px solid rgba(34, 197, 94, 0.45)",
+    borderRadius: 12,
+    boxShadow: "0 8px 24px rgba(0, 0, 0, 0.35)",
+    fontSize: "0.9rem",
+    fontWeight: 600,
+    boxSizing: "border-box",
+  },
+  toastText: { flex: 1, minWidth: 0, overflowWrap: "anywhere" },
+  toastClose: {
+    background: "transparent",
+    border: "none",
+    color: "inherit",
+    fontSize: "1.2rem",
+    lineHeight: 1,
+    cursor: "pointer",
+    padding: 2,
   },
 
   // tabs
@@ -149,17 +184,19 @@ const statusKind = (status) => {
 
 export default function Wallet() {
   const wallet = useWallet();
-  const [tab, setTab] = useState("deposit");
+  const [searchParams, setSearchParams] = useSearchParams();
   const [amount, setAmount] = useState(500);
   const [phoneNumber, setPhoneNumber] = useState("");
   const [error, setError] = useState("");
   const [focused, setFocused] = useState("");
 
+  // The active tab lives in the URL (/wallet?tab=withdraw) so the navbar can link straight to it.
+  const tab = searchParams.get("tab") === "withdraw" ? "withdraw" : "deposit";
   const isDeposit = tab === "deposit";
   const busy = Boolean(wallet.isProcessingDeposit);
 
   const switchTab = (id) => {
-    setTab(id);
+    setSearchParams({ tab: id }, { replace: true });
     setError("");
   };
 
@@ -185,6 +222,10 @@ export default function Wallet() {
       setError(`Minimum withdrawal is KSh ${MIN_WITHDRAWAL}.`);
       return;
     }
+    if (amount > MAX_WITHDRAWAL) {
+      setError(`Maximum withdrawal is KSh ${MAX_WITHDRAWAL.toLocaleString()} per transaction.`);
+      return;
+    }
     if (amount > parseFloat(wallet.balance)) {
       setError("Insufficient balance.");
       return;
@@ -193,6 +234,7 @@ export default function Wallet() {
     try {
       await wallet.initiateWithdrawal({ amount });
     } catch (err) {
+      // The failure message is shown through wallet.depositStatus.
       console.error("Withdrawal error:", err);
     }
   };
@@ -203,10 +245,24 @@ export default function Wallet() {
     return isDeposit ? handleDeposit() : handleWithdrawal();
   };
 
-  const status = wallet.depositStatus;
+  // Only show the status message that belongs to the tab being viewed.
+  const status = wallet.depositStatus?.action === tab ? wallet.depositStatus : null;
 
   return (
     <div style={s.page}>
+      {wallet.notice && (
+        <div key={wallet.notice.id} style={s.toast} role="status" aria-live="polite">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ flexShrink: 0 }}>
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+            <polyline points="22 4 12 14.01 9 11.01" />
+          </svg>
+          <span style={s.toastText}>{wallet.notice.text}</span>
+          <button type="button" style={s.toastClose} onClick={wallet.dismissNotice} aria-label="Dismiss">
+            ×
+          </button>
+        </div>
+      )}
+
       <h1 style={s.title}>Wallet</h1>
 
       {/* Balance */}
@@ -275,6 +331,7 @@ export default function Wallet() {
               type="number"
               inputMode="numeric"
               min={isDeposit ? MIN_DEPOSIT : MIN_WITHDRAWAL}
+              max={isDeposit ? undefined : MAX_WITHDRAWAL}
               value={amount}
               onChange={(e) => setAmount(Number(e.target.value))}
               onFocus={() => setFocused("amount")}
@@ -284,7 +341,7 @@ export default function Wallet() {
             <p style={s.hint}>
               {isDeposit
                 ? `Minimum deposit is KSh ${MIN_DEPOSIT}.`
-                : `Minimum withdrawal is KSh ${MIN_WITHDRAWAL}.`}
+                : `Minimum KSh ${MIN_WITHDRAWAL.toLocaleString()} and maximum KSh ${MAX_WITHDRAWAL.toLocaleString()} per withdrawal. Daily limit: KSh ${DAILY_WITHDRAWAL_LIMIT.toLocaleString()} per 24 hours.`}
             </p>
 
             <div style={s.quickGrid}>

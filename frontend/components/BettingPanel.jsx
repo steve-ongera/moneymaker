@@ -25,7 +25,7 @@ function toErrorString(err) {
 }
 
 export default function BettingPanel() {
-  const { round, activeBet, placeBet } = useAviator();
+  const { round, activeBet, placeBet, connectionStatus } = useAviator();
   const wallet = useWallet();
 
   // Kept as text so the field can be cleared completely and retyped (e.g. 20, 11).
@@ -37,13 +37,18 @@ export default function BettingPanel() {
   const amount = parseInt(amountInput, 10) || 0;
   const amountValid = amount >= MIN_BET;
 
-  const bettingOpen = round?.status === "BETTING_OPEN";
+  // CHANGED: bets are only possible while the round is in its betting window
+  // AND we have a live socket (otherwise our view of the round may be stale).
+  const connected = connectionStatus === "connected";
+  const roundRunning = round?.status === "RUNNING";
+  const bettingOpen = connected && round?.status === "BETTING_OPEN";
   const hasActiveBet = activeBet && activeBet.status === "ACTIVE";
 
   const adjust = (delta) => setAmountInput(String(Math.max(MIN_BET, amount + delta)));
 
   const handleBet = async () => {
     setError("");
+    if (!bettingOpen) return; // CHANGED: belt-and-suspenders, the server refuses too
     if (amount > MAX_BET) {
       setError(`Maximum bet is KSh ${fmt(MAX_BET)}.`);
       return;
@@ -58,6 +63,11 @@ export default function BettingPanel() {
       setPlacing(false);
     }
   };
+
+  // CHANGED: clearer hint about why betting is unavailable
+  let hint = "Betting opens with the next round.";
+  if (!connected) hint = "Reconnecting to the live game...";
+  else if (roundRunning) hint = "Round in progress. You can bet in the next round.";
 
   return (
     <div className="betting-panel">
@@ -132,9 +142,7 @@ export default function BettingPanel() {
         </div>
       </div>
 
-      {!bettingOpen && !hasActiveBet && (
-        <p className="betting-panel-hint">Betting opens with the next round.</p>
-      )}
+      {!bettingOpen && !hasActiveBet && <p className="betting-panel-hint">{hint}</p>}
     </div>
   );
 }

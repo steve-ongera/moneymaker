@@ -31,10 +31,18 @@ function extrapolate(anchorMultiplier, dtSeconds) {
   return Math.floor(anchorMultiplier * Math.exp(GROWTH_RATE * dtSeconds) * 100) / 100;
 }
 
+// CHANGED: the REST API names the bet id `id`, the WebSocket snapshot names it
+// `bet_id`. Accept either, otherwise a state.sync wipes the id and the
+// cash-out button silently does nothing.
+function normalizeActiveBet(bet) {
+  if (!bet) return null;
+  return { ...bet, bet_id: bet.bet_id ?? bet.id };
+}
+
 export function GameProvider({ children }) {
   const auth = useContext(AuthContext);
   const wallet = useContext(WalletContext);
-  const { syncFromServerTime, offsetMs } = useServerTime(); // CHANGED: also take offsetMs
+  const { syncFromServerTime, offsetMs } = useServerTime();
 
   // Keep the latest wallet in a ref so callbacks below stay referentially
   // stable. Depending on `wallet` directly re-created syncFromRest on every
@@ -50,6 +58,7 @@ export function GameProvider({ children }) {
   const [lastCrash, setLastCrash] = useState(null);
   const [isPaused, setIsPaused] = useState(false);
   const [isStale, setIsStale] = useState(false);
+  const [liveReady, setLiveReady] = useState(false); // CHANGED: true once the first live WS snapshot arrived
 
   const anchorRef = useRef(null); // { multiplier, receivedAt } — last authoritative value
   const rafRef = useRef(null); // in-flight interpolation frame, so we can kill it synchronously
@@ -60,6 +69,11 @@ export function GameProvider({ children }) {
   useEffect(() => {
     statusRef.current = round?.status;
   }, [round?.status]);
+
+  // CHANGED: forget "live" when the player signs out, so the next login waits again.
+  useEffect(() => {
+    if (!auth?.isAuthenticated) setLiveReady(false);
+  }, [auth?.isAuthenticated]);
 
   const cancelFrame = () => {
     if (rafRef.current) {
@@ -89,10 +103,11 @@ export function GameProvider({ children }) {
       switch (msg.type) {
         case "state.sync": {
           setRound(msg.round);
-          setActiveBet(msg.active_bet ? { ...msg.active_bet, bet_id: msg.active_bet.id } : null);
+          setActiveBet(normalizeActiveBet(msg.active_bet)); // CHANGED
           if (msg.wallet_balance) walletRef.current?.setBalanceFromServer(msg.wallet_balance);
           // Re-anchor on the next multiplier.update (arrives within ~100ms).
           anchorRef.current = null;
+          setLiveReady(true); // CHANGED
           break;
         }
 
@@ -125,6 +140,14 @@ export function GameProvider({ children }) {
           anchorRef.current = { multiplier: value, receivedAt: performance.now() };
           setIsPaused(false);
           setMultiplier(value);
+          // CHANGED: a multiplier tick proves the round is running, even if we
+          // missed `round.running` (e.g. we joined mid-round). Without this the
+          // UI could keep showing BETTING_OPEN and offer a bet on a live round.
+          setRound((prev) =>
+            prev && (prev.status === "BETTING_OPEN" || prev.status === "WAITING")
+              ? { ...prev, status: "RUNNING" }
+              : prev
+          );
           break;
         }
 
@@ -246,7 +269,7 @@ export function GameProvider({ children }) {
       const data = await api.getCurrentRound();
       syncFromServerTime(data.server_time);
       setRound(data.round);
-      setActiveBet(data.active_bet ? { ...data.active_bet, bet_id: data.active_bet.id } : null);
+      setActiveBet(normalizeActiveBet(data.active_bet)); // CHANGED
       if (data.wallet_balance) walletRef.current?.setBalanceFromServer(data.wallet_balance);
       anchorRef.current = null; // next multiplier.update re-anchors
     } catch {
@@ -322,6 +345,7 @@ export function GameProvider({ children }) {
     <GameContext.Provider
       value={{
         connectionStatus: ws.status,
+        liveReady, // CHANGED
         isPaused,
         isStale,
         round,
@@ -330,7 +354,7 @@ export function GameProvider({ children }) {
         recentRounds,
         notifications,
         lastCrash,
-        serverOffsetMs: offsetMs, // CHANGED: server clock minus device clock
+        serverOffsetMs: offsetMs, // server clock minus device clock
         placeBet,
         cashOutBet,
         refreshHistory: loadHistory,

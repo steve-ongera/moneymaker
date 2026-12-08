@@ -25,7 +25,32 @@ const CONNECTION_LABEL = {
 };
 
 export default function AviatorGame() {
-  const { round, multiplier, connectionStatus, lastCrash, activeBet } = useAviator();
+  const { round, multiplier, connectionStatus, lastCrash, activeBet, liveReady } = useAviator();
+
+  // CHANGED: don't show the game until the first live snapshot has arrived,
+  // so the player never sees (or acts on) a stale or half-loaded round.
+  if (!liveReady) {
+    return (
+      <div
+        className="aviator-game"
+        style={{
+          minHeight: "60vh",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 12,
+          textAlign: "center",
+        }}
+      >
+        <div className="connection-badge">
+          <span className={`dot dot-${connectionStatus}`} />
+          {CONNECTION_LABEL[connectionStatus] || "Connecting..."}
+        </div>
+        <p>Connecting to the live game...</p>
+      </div>
+    );
+  }
 
   const status = round?.status;
   const crashed = status === "CRASHED";
