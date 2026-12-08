@@ -15,12 +15,10 @@ const managementLinks = [
 function NavLinkItem({ link, onClick }) {
   return (
     <NavLink
-      key={link.to}
       to={link.to}
       end={link.end}
-      className={({ isActive }) => 
-        `admin-sidebar-link${isActive ? " active" : ""}`
-      }
+      title={link.label}
+      className={({ isActive }) => `admin-sidebar-link${isActive ? " active" : ""}`}
       onClick={onClick}
     >
       <i className={`bi ${link.icon}`} />
@@ -29,65 +27,57 @@ function NavLinkItem({ link, onClick }) {
   );
 }
 
-export default function AdminSidebar({ isOpen, onClose }) {
-  // Handle link click on mobile - close sidebar
+function NavSection({ title, links, onLinkClick }) {
+  return (
+    <div className="admin-sidebar-section">
+      <div className="admin-sidebar-section-title">{title}</div>
+      <nav className="admin-sidebar-nav">
+        {links.map((link) => (
+          <NavLinkItem key={link.to} link={link} onClick={onLinkClick} />
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+export default function AdminSidebar({ isOpen, isMobile, onClose }) {
+  // On mobile the sidebar is a drawer: close it after navigating
   const handleLinkClick = () => {
-    if (window.innerWidth <= 768) {
-      onClose();
-    }
+    if (isMobile) onClose();
   };
 
   return (
     <>
-      {/* Overlay for mobile */}
-      {isOpen && (
-        <div 
-          className="admin-sidebar-overlay"
-          onClick={onClose}
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(0, 0, 0, 0.5)',
-            zIndex: 19,
-            display: 'none',
-          }}
-        />
-      )}
-      
-      <aside className={`admin-sidebar ${isOpen ? 'open' : ''}`}>
-        {/* Brand - Fixed at top */}
+      <div
+        className={`admin-sidebar-overlay${isOpen ? " active" : ""}`}
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      <aside className={`admin-sidebar${isOpen ? " open" : ""}`}>
         <div className="admin-sidebar-brand">
-          Betpesa <span>Admin</span>
+          <span className="admin-brand-mark">B</span>
+          <div className="admin-brand-text">
+            Betpesa <span>Admin</span>
+          </div>
+          <button
+            type="button"
+            className="admin-sidebar-close"
+            onClick={onClose}
+            aria-label="Close sidebar"
+          >
+            <i className="bi bi-x-lg" />
+          </button>
         </div>
-        
-        {/* Scrollable content area */}
+
         <div className="admin-sidebar-content">
-          <div className="admin-sidebar-section">
-            <div className="admin-sidebar-section-title">Main</div>
-            <nav className="admin-sidebar-nav">
-              {mainLinks.map((link) => (
-                <NavLinkItem key={link.to} link={link} onClick={handleLinkClick} />
-              ))}
-            </nav>
-          </div>
-          <div className="admin-sidebar-section">
-            <div className="admin-sidebar-section-title">Management</div>
-            <nav className="admin-sidebar-nav">
-              {managementLinks.map((link) => (
-                <NavLinkItem key={link.to} link={link} onClick={handleLinkClick} />
-              ))}
-            </nav>
-          </div>
+          <NavSection title="Main" links={mainLinks} onLinkClick={handleLinkClick} />
+          <NavSection title="Management" links={managementLinks} onLinkClick={handleLinkClick} />
         </div>
-        
-        {/* Footer - Fixed at bottom */}
+
         <div className="admin-sidebar-footer">
-          <span className="admin-badge admin-badge-accent">
-            v2.0.0
-          </span>
+          <span className="admin-footer-text">Betpesa Admin</span>
+          <span className="admin-badge admin-badge-accent">v2.0.0</span>
         </div>
       </aside>
     </>
