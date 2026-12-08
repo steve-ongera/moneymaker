@@ -1255,7 +1255,13 @@ class AdminCurrentRoundView(APIView):
     def get(self, request):
         round_obj = GameRound.objects.order_by("-created_at").first()
         if not round_obj:
-            return Response({"round": None, "bets": [], "total_staked": "0", "total_payout": "0"})
+            return Response({
+                "round": None,
+                "crash_multiplier": None,
+                "bets": [],
+                "total_staked": "0",
+                "total_payout": "0",
+            })
 
         bets = (
             Bet.objects.filter(round=round_obj)
@@ -1266,8 +1272,17 @@ class AdminCurrentRoundView(APIView):
         total_staked = bets.aggregate(v=Sum("amount"))["v"] or 0
         total_payout = bets.filter(status=Bet.Status.CASHED_OUT).aggregate(v=Sum("payout"))["v"] or 0
 
+        # Audit trail: who looked at a pre-committed crash point, and when.
+        _log(
+            request.user,
+            "admin.viewed_crash_point",
+            {"round_id": round_obj.round_id},
+            request,
+        )
+
         return Response({
             "round": round_obj.public_dict(reveal_seed=True),
+            "crash_multiplier": str(round_obj.crash_multiplier),  # admin-only: pre-committed crash point
             "bets": AdminBetSerializer(bets, many=True).data,
             "total_staked": str(total_staked),
             "total_payout": str(total_payout),

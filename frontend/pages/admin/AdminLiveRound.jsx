@@ -1,7 +1,7 @@
 // pages/admin/AdminLiveRound.jsx
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAdminSocket } from "../../hooks/useAdminSocket.js";
-import { pauseEngine, resumeEngine } from "../../services/adminClient.js";
+import { pauseEngine, resumeEngine, getAdminCurrentRound } from "../../services/adminClient.js";
 
 const fmt = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2 });
 const fmtNumber = (n) => Number(n || 0).toLocaleString();
@@ -31,6 +31,26 @@ const BET_STATUS_ICON = {
 export default function AdminLiveRound() {
   const { status, round, multiplier, bets, totals, lastRoundSummary, engineStatus } = useAdminSocket();
   const [busy, setBusy] = useState(false);
+  const [crashPoint, setCrashPoint] = useState(null);
+
+  // Fetch the pre-committed crash point (admin-only REST endpoint) whenever a new round starts
+  useEffect(() => {
+    if (!round?.round_id) {
+      setCrashPoint(null);
+      return;
+    }
+    let cancelled = false;
+    getAdminCurrentRound()
+      .then((d) => {
+        if (!cancelled && d?.round?.round_id === round.round_id) {
+          setCrashPoint(d.crash_multiplier ?? null);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [round?.round_id]);
 
   const getBetStatusBadge = (status) => {
     const statusKey = status?.toLowerCase() || "";
@@ -185,6 +205,21 @@ export default function AdminLiveRound() {
               <div className="admin-stat-footer">
                 <span className="admin-live-dot" style={{ animation: status === "open" ? 'admin-pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite' : 'none' }} />
                 {' '}Live updating
+              </div>
+            </div>
+
+            <div className="admin-stat-card">
+              <div className="admin-stat-header">
+                <span className="admin-stat-label">Crash Point</span>
+                <span className="admin-stat-icon">
+                  <i className="bi bi-bullseye" />
+                </span>
+              </div>
+              <span className="admin-stat-value admin-multiplier">
+                {formatMultiplier(round.crash_multiplier ?? crashPoint)}
+              </span>
+              <div className="admin-stat-footer">
+                <i className="bi bi-lock" /> Pre-committed (admin only)
               </div>
             </div>
             
