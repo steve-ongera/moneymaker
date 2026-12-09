@@ -1,7 +1,21 @@
 // pages/admin/AdminLogin.jsx
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { adminLoginStep1, adminResendOtp, adminVerifyOtp } from "../../services/adminClient.js";
+import logo from "../../src/assets/betpesa-logo.png";
+
+const THEME_KEY = "admin-theme";
+
+// Same rule the navbar uses, so the login screen matches the saved theme
+function getInitialTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === "dark" || saved === "light") return saved;
+  } catch {
+    /* storage unavailable */
+  }
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
 
 export default function AdminLogin() {
   const navigate = useNavigate();
@@ -14,6 +28,13 @@ export default function AdminLogin() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
+  const [logoFailed, setLogoFailed] = useState(false);
+
+  // apply the saved theme to the login screen
+  useLayoutEffect(() => {
+    document.documentElement.setAttribute("data-admin-theme", getInitialTheme());
+    return () => document.documentElement.removeAttribute("data-admin-theme");
+  }, []);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -63,103 +84,80 @@ export default function AdminLogin() {
     }
   }
 
-  const togglePasswordVisibility = () => {
-    setShowPassword(!showPassword);
-  };
+  const togglePasswordVisibility = () => setShowPassword((v) => !v);
 
   return (
     <div className="admin-auth-screen">
       <div className="admin-auth-card">
         <div className="admin-auth-header">
           <div className="admin-auth-brand">
-            Betpesa <span>Admin</span>
+            {logoFailed ? (
+              <>
+                Betpesa <span>Admin</span>
+              </>
+            ) : (
+              <img
+                src={logo}
+                alt="Betpesa"
+                className="admin-auth-logo"
+                onError={() => setLogoFailed(true)}
+              />
+            )}
           </div>
+          
           <h1 className="admin-auth-title">
             {step === 1 ? "Welcome Back" : "Verify Your Identity"}
           </h1>
           <p className="admin-auth-subtitle">
-            {step === 1 
-              ? "Sign in to the control panel" 
-              : `Enter the 6-digit code sent to ${email}`
-            }
+            {step === 1
+              ? "Sign in to the control panel"
+              : `Enter the 6-digit code sent to ${email}`}
           </p>
         </div>
 
-        {error && <div className="admin-auth-error">{error}</div>}
+        {error && (
+          <div className="admin-auth-error">
+            <i className="bi bi-exclamation-circle" /> {error}
+          </div>
+        )}
 
         {step === 1 ? (
           <form onSubmit={handleCredentials} className="admin-auth-form">
             <label>
               Email Address
-              <input 
-                type="email" 
-                value={email} 
-                onChange={(e) => setEmail(e.target.value)} 
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@example.com"
-                required 
-                autoFocus 
+                required
+                autoFocus
               />
             </label>
             <label>
               Password
-              <div style={{ position: 'relative' }}>
-                <input 
-                  type={showPassword ? "text" : "password"} 
-                  value={password} 
-                  onChange={(e) => setPassword(e.target.value)} 
+              <div className="admin-auth-pass">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  required 
-                  style={{ 
-                    paddingRight: '44px',
-                    width: '100%'
-                  }}
+                  required
                 />
                 <button
                   type="button"
+                  className="admin-auth-eye"
                   onClick={togglePasswordVisibility}
-                  style={{
-                    position: 'absolute',
-                    right: '12px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--admin-placeholder)',
-                    cursor: 'pointer',
-                    padding: '4px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    transition: 'color var(--admin-transition-fast)',
-                    fontSize: '1.2rem',
-                    lineHeight: 1,
-                    borderRadius: 'var(--admin-radius-sm)',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.color = 'var(--admin-text)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.color = 'var(--admin-placeholder)';
-                  }}
-                  onFocus={(e) => {
-                    e.currentTarget.style.outline = '2px solid var(--admin-accent)';
-                    e.currentTarget.style.outlineOffset = '2px';
-                  }}
-                  onBlur={(e) => {
-                    e.currentTarget.style.outline = 'none';
-                  }}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  tabIndex={0}
                 >
-                  <i className={`bi ${showPassword ? 'bi-eye-slash' : 'bi-eye'}`} />
+                  <i className={`bi ${showPassword ? "bi-eye-slash" : "bi-eye"}`} />
                 </button>
               </div>
             </label>
             <button type="submit" disabled={loading}>
               {loading ? (
                 <>
-                  <i className="bi bi-arrow-repeat" style={{ animation: 'spin 1s linear infinite', display: 'inline-block' }} />
-                  {' '}Checking…
+                  <i className="bi bi-arrow-repeat admin-spin" /> Checking…
                 </>
               ) : (
                 <>
@@ -173,6 +171,7 @@ export default function AdminLogin() {
             <label>
               6-Digit Verification Code
               <input
+                className="admin-auth-otp"
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]{6}"
@@ -182,45 +181,25 @@ export default function AdminLogin() {
                 placeholder="000000"
                 required
                 autoFocus
-                style={{ 
-                  textAlign: 'center', 
-                  fontSize: '1.5rem', 
-                  letterSpacing: '8px',
-                  fontWeight: '600'
-                }}
               />
             </label>
-            <button 
-              type="submit" 
-              disabled={loading || code.length !== 6}
-            >
+            <button type="submit" disabled={loading || code.length !== 6}>
               {loading ? (
                 <>
-                  <i className="bi bi-arrow-repeat" style={{ animation: 'spin 1s linear infinite', display: 'inline-block' }} />
-                  {' '}Verifying…
+                  <i className="bi bi-arrow-repeat admin-spin" /> Verifying…
                 </>
               ) : (
                 <>
-                  <i className="bi bi-shield-check" /> Verify & Sign In
+                  <i className="bi bi-shield-check" /> Verify &amp; Sign In
                 </>
               )}
             </button>
-            <div style={{ 
-              display: 'flex', 
-              justifyContent: 'space-between', 
-              alignItems: 'center',
-              gap: '12px',
-              marginTop: '4px'
-            }}>
+            <div className="admin-auth-actions">
               <button
                 type="button"
                 className="admin-auth-link"
                 onClick={handleResend}
                 disabled={resendCooldown > 0}
-                style={{ 
-                  opacity: resendCooldown > 0 ? 0.5 : 1,
-                  cursor: resendCooldown > 0 ? 'not-allowed' : 'pointer'
-                }}
               >
                 {resendCooldown > 0 ? (
                   <>
@@ -232,11 +211,7 @@ export default function AdminLogin() {
                   </>
                 )}
               </button>
-              <button 
-                type="button" 
-                className="admin-auth-link" 
-                onClick={() => setStep(1)}
-              >
+              <button type="button" className="admin-auth-link" onClick={() => setStep(1)}>
                 <i className="bi bi-arrow-left" /> Back
               </button>
             </div>
@@ -254,11 +229,3 @@ export default function AdminLogin() {
     </div>
   );
 }
-
-// Add this CSS for the spin animation if not already present
-/*
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-*/

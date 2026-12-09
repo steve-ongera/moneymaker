@@ -1,6 +1,7 @@
 // components/admin/AdminSidebar.jsx
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
+import logo from "../../src/assets/betpesa-logo.png";
 
 const mainLinks = [
   { to: "/admin", label: "Dashboard", end: true, icon: "bi-speedometer2" },
@@ -54,7 +55,7 @@ function NavSection({ title, links, onLinkClick }) {
 }
 
 export default function AdminSidebar({ isOpen, isMobile, onClose }) {
-  // If /logo.png can't be loaded, fall back to a text brand instead of a broken image
+  // If the logo can't be loaded, fall back to a text brand instead of a broken image
   const [logoFailed, setLogoFailed] = useState(false);
 
   // On mobile the sidebar is a drawer: close it after navigating
@@ -81,7 +82,7 @@ export default function AdminSidebar({ isOpen, isMobile, onClose }) {
             </>
           ) : (
             <img
-              src="/logo.png"
+              src={logo}
               alt="Betpesa Admin"
               className="admin-brand-logo"
               onError={() => setLogoFailed(true)}
