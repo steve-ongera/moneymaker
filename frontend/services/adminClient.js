@@ -131,6 +131,12 @@ export async function getAdminStats() {
   return data;
 }
 
+// Website traffic + betting behaviour analytics (days: 7 | 14 | 30 | 90)
+export async function getAdminAnalytics(days = 30) {
+  const { data } = await adminClient.get("/admin/analytics/", { params: { days } });
+  return data;
+}
+
 // Financial position, withdrawal stress test and last-50-rounds analysis
 export async function getAdminReport() {
   const { data } = await adminClient.get("/admin/reports/");

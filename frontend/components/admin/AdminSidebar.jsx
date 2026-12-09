@@ -7,6 +7,7 @@ const mainLinks = [
   { to: "/admin", label: "Dashboard", end: true, icon: "bi-speedometer2" },
   { to: "/admin/live", label: "Live Round", icon: "bi-broadcast" },
   { to: "/admin/rounds", label: "Round History", icon: "bi-clock-history" },
+  { to: "/admin/analytics", label: "Analytics", icon: "bi-graph-up-arrow" },
   { to: "/admin/reports", label: "Reports", icon: "bi-bar-chart-line" },
 ];
 
@@ -105,10 +106,7 @@ export default function AdminSidebar({ isOpen, isMobile, onClose }) {
           <NavSection title="Risk & Security" links={securityLinks} onLinkClick={handleLinkClick} />
         </div>
 
-        <div className="admin-sidebar-footer">
-          <span className="admin-footer-text">Betpesa Admin</span>
-          <span className="admin-badge admin-badge-accent">v2.0.0</span>
-        </div>
+       
       </aside>
     </>
   );

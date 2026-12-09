@@ -29,6 +29,8 @@ import AdminUserDetail from "./pages/admin/AdminUserDetail.jsx";
 import AdminAuditLog from "./pages/admin/AdminAuditLog.jsx";
 import AdminRisk from "./pages/admin/AdminRisk.jsx";
 import AdminBets from "./pages/admin/AdminBets.jsx";
+import AdminAnalytics from "./pages/admin/AdminAnalytics.jsx";
+import { usePageTracking } from "./hooks/usePageTracking.js";
 import "./styles/admin.css";
 
 // Only these pages show the navbar + sidebar. Everything else
@@ -46,6 +48,7 @@ const CHROME_PATHS = [
 
 function PlayerApp() {
   const { pathname } = useLocation();
+  usePageTracking(); // anonymous page-view beacon for Admin > Analytics (admin routes never reach here)
   // ignore a trailing slash, e.g. "/wallet/" -> "/wallet"
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   const showChrome = CHROME_PATHS.includes(path);
@@ -92,6 +95,7 @@ export default function App() {
         <Route path="live" element={<AdminLiveRound />} />
         <Route path="rounds" element={<AdminRoundHistory />} />
         <Route path="reports" element={<AdminReports />} />
+        <Route path="analytics" element={<AdminAnalytics />} />
         <Route path="users" element={<AdminUsers />} />
         <Route path="users/:id" element={<AdminUserDetail />} />
         <Route path="transactions" element={<AdminTransactions />} />

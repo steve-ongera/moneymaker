@@ -331,3 +331,27 @@ class EngineControl(models.Model):
 
     def __str__(self):
         return "Engine: PAUSED" if self.is_paused else "Engine: running"
+
+
+
+
+from django.db import models
+
+
+class PageView(models.Model):
+    path = models.CharField(max_length=300)
+    visitor_id = models.CharField(max_length=40)              # random id kept in the visitor's browser
+    session_id = models.CharField(max_length=40, blank=True, default="")
+    referrer = models.CharField(max_length=200, blank=True, default="")  # external host only, e.g. "google.com"
+    device = models.CharField(max_length=10, blank=True, default="")     # "mobile" | "desktop"
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["created_at"]),
+            models.Index(fields=["path", "created_at"]),
+            models.Index(fields=["visitor_id", "created_at"]),
+        ]
+
+    def __str__(self):
+        return f"{self.path} @ {self.created_at:%Y-%m-%d %H:%M}"

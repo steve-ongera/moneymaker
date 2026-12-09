@@ -104,7 +104,7 @@ export default function AdminLogin() {
               />
             )}
           </div>
-          
+
           <h1 className="admin-auth-title">
             {step === 1 ? "Welcome Back" : "Verify Your Identity"}
           </h1>
@@ -130,6 +130,7 @@ export default function AdminLogin() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@example.com"
+                autoComplete="username"
                 required
                 autoFocus
               />
@@ -142,6 +143,7 @@ export default function AdminLogin() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
+                  autoComplete="current-password"
                   required
                 />
                 <button
@@ -179,6 +181,7 @@ export default function AdminLogin() {
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
                 placeholder="000000"
+                autoComplete="one-time-code"
                 required
                 autoFocus
               />

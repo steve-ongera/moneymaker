@@ -9,6 +9,7 @@ const PAGE_TITLES = [
   { match: (p) => p.startsWith("/admin/live"), title: "Live Round", to: "/admin/live", icon: "bi-broadcast" },
   { match: (p) => p.startsWith("/admin/rounds"), title: "Round History", to: "/admin/rounds", icon: "bi-clock-history" },
   { match: (p) => p.startsWith("/admin/reports"), title: "Reports", to: "/admin/reports", icon: "bi-bar-chart-line" },
+  { match: (p) => p.startsWith("/admin/analytics"), title: "Analytics" },
   { match: (p) => /^\/admin\/users\/\d+/.test(p), title: "User detail" },
   { match: (p) => p.startsWith("/admin/users"), title: "Users", to: "/admin/users", icon: "bi-people" },
   { match: (p) => p.startsWith("/admin/transactions"), title: "Transactions", to: "/admin/transactions", icon: "bi-receipt" },
@@ -20,6 +21,9 @@ const PAGE_TITLES = [
 ];
 
 const SEARCHABLE = PAGE_TITLES.filter((t) => t.to);
+
+// The results list stays hidden until the user has typed at least this many characters
+const MIN_SEARCH_CHARS = 2;
 
 const THEME_KEY = "admin-theme";
 
@@ -73,11 +77,21 @@ export default function AdminNavbar({ onToggleSidebar, isSidebarOpen }) {
     return () => document.documentElement.removeAttribute("data-admin-theme");
   }, []);
 
+  // Only search once enough characters are typed. Every word typed must match
+  // (so "round hist" finds "Round History").
+  const trimmed = query.trim();
+  const canSearch = trimmed.length >= MIN_SEARCH_CHARS;
+
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return SEARCHABLE;
-    return SEARCHABLE.filter((t) => t.title.toLowerCase().includes(q));
-  }, [query]);
+    if (!canSearch) return [];
+    const words = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
+    return SEARCHABLE.filter((t) => {
+      const title = t.title.toLowerCase();
+      return words.every((w) => title.includes(w));
+    });
+  }, [trimmed, canSearch]);
+
+  const showMenu = searchOpen && canSearch;
 
   // close menus when the page changes
   useEffect(() => {
@@ -121,6 +135,7 @@ export default function AdminNavbar({ onToggleSidebar, isSidebarOpen }) {
   }
 
   function onSearchKey(e) {
+    if (!canSearch) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setSearchOpen(true);
@@ -155,7 +170,7 @@ export default function AdminNavbar({ onToggleSidebar, isSidebarOpen }) {
         </div>
       </div>
 
-      {/* Jump-to-page search */}
+      {/* Jump-to-page search: centred; the list appears only after MIN_SEARCH_CHARS characters */}
       <div className="admin-navbar-search" ref={searchRef}>
         <i className="bi bi-search" />
         <input
@@ -163,7 +178,9 @@ export default function AdminNavbar({ onToggleSidebar, isSidebarOpen }) {
           value={query}
           placeholder="Jump to page…"
           aria-label="Jump to page"
-          onFocus={() => setSearchOpen(true)}
+          aria-expanded={showMenu}
+          aria-controls="admin-search-results"
+          autoComplete="off"
           onChange={(e) => {
             setQuery(e.target.value);
             setActiveIdx(0);
@@ -171,25 +188,28 @@ export default function AdminNavbar({ onToggleSidebar, isSidebarOpen }) {
           }}
           onKeyDown={onSearchKey}
         />
-        {searchOpen && (
-          <div className="admin-search-menu" role="listbox">
+        {showMenu && (
+          <div className="admin-search-menu" id="admin-search-results" role="listbox">
             {results.length === 0 ? (
               <div className="admin-search-empty">No matching pages</div>
             ) : (
-              results.map((r, i) => (
-                <button
-                  key={r.to}
-                  type="button"
-                  role="option"
-                  aria-selected={i === activeIdx}
-                  className={`admin-search-item${i === activeIdx ? " active" : ""}`}
-                  onMouseEnter={() => setActiveIdx(i)}
-                  onClick={() => goTo(r)}
-                >
-                  <i className={`bi ${r.icon}`} />
-                  {r.title}
-                </button>
-              ))
+              <>
+                <div className="admin-search-hint">Pages</div>
+                {results.map((r, i) => (
+                  <button
+                    key={r.to}
+                    type="button"
+                    role="option"
+                    aria-selected={i === activeIdx}
+                    className={`admin-search-item${i === activeIdx ? " active" : ""}`}
+                    onMouseEnter={() => setActiveIdx(i)}
+                    onClick={() => goTo(r)}
+                  >
+                    <i className={`bi ${r.icon}`} />
+                    {r.title}
+                  </button>
+                ))}
+              </>
             )}
           </div>
         )}

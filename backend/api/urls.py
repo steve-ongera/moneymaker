@@ -16,6 +16,7 @@ from .admin_ops import (
     AdminWithdrawalsListView,
 )
 from .admin_user_manage import AdminUserPasswordView, AdminUserWalletView
+from .admin_analytics import AdminAnalyticsView, TrackPageViewView
 
 urlpatterns = [
     # Auth (phone number + password)
@@ -62,6 +63,10 @@ urlpatterns = [
     # Dashboard data
     path("admin/stats/", views.AdminStatsView.as_view(), name="admin-stats"),
     path("admin/reports/", AdminReportView.as_view(), name="admin-reports"),
+    path("admin/analytics/", AdminAnalyticsView.as_view(), name="admin-analytics"),
+
+    # Public, anonymous page-view beacon from the player website
+    path("track/pageview/", TrackPageViewView.as_view(), name="track-pageview"),
     path("admin/users/", views.AdminUsersListView.as_view(), name="admin-users"),
     path("admin/users/<int:pk>/", AdminUserDetailView.as_view(), name="admin-user-detail"),
     path("admin/users/<int:pk>/action/", AdminUserActionView.as_view(), name="admin-user-action"),
