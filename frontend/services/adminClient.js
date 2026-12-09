@@ -131,6 +131,73 @@ export async function getAdminStats() {
   return data;
 }
 
+// Financial position, withdrawal stress test and last-50-rounds analysis
+export async function getAdminReport() {
+  const { data } = await adminClient.get("/admin/reports/");
+  return data; // { generated_at, position, withdrawal_risk, rounds, odds_buckets, rounds_summary }
+}
+
+// ============================================================
+// Operations: withdrawals, deposits, user detail, audit, risk, bets
+// ============================================================
+const clean = (o = {}) =>
+  Object.fromEntries(Object.entries(o).filter(([, v]) => v !== "" && v !== null && v !== undefined));
+
+export async function getAdminWithdrawals(params) {
+  const { data } = await adminClient.get("/admin/withdrawals/", { params: clean(params) });
+  return data; // { count, page, pages, results, summary }
+}
+
+export async function actionAdminWithdrawal(id, payload) {
+  const { data } = await adminClient.post(`/admin/withdrawals/${id}/action/`, payload);
+  return data; // payload: { action: "complete" | "reject", note?, receipt? }
+}
+
+export async function getAdminDeposits(params) {
+  const { data } = await adminClient.get("/admin/deposits/", { params: clean(params) });
+  return data;
+}
+
+export async function actionAdminDeposit(id, payload) {
+  const { data } = await adminClient.post(`/admin/deposits/${id}/action/`, payload);
+  return data; // payload: { action: "requery" | "credit", note?, receipt? }
+}
+
+export async function getAdminUserDetail(id) {
+  const { data } = await adminClient.get(`/admin/users/${id}/`);
+  return data;
+}
+
+export async function actionAdminUser(id, payload) {
+  const { data } = await adminClient.post(`/admin/users/${id}/action/`, payload);
+  return data; // payload: { action: "freeze" | "unfreeze" | "verify" | "unverify", reason? }
+}
+
+export async function changeAdminUserPassword(id, password) {
+  const { data } = await adminClient.post(`/admin/users/${id}/password/`, { password });
+  return data; // { success, sessions_revoked, message }
+}
+
+export async function adjustAdminUserWallet(id, payload) {
+  const { data } = await adminClient.post(`/admin/users/${id}/wallet/`, payload);
+  return data; // payload: { direction: "credit" | "debit", amount, reason } -> { success, balance, message }
+}
+
+export async function getAdminAudit(params) {
+  const { data } = await adminClient.get("/admin/audit/", { params: clean(params) });
+  return data;
+}
+
+export async function getAdminRisk() {
+  const { data } = await adminClient.get("/admin/risk/");
+  return data;
+}
+
+export async function getAdminBets(params) {
+  const { data } = await adminClient.get("/admin/bets/", { params: clean(params) });
+  return data;
+}
+
 export async function getAdminUsers({ page = 1, search = "" } = {}) {
   const { data } = await adminClient.get("/admin/users/", { params: { page, search: search || undefined } });
   return data;

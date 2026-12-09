@@ -1075,6 +1075,7 @@ class AdminOTPThrottle(AnonRateThrottle):
 # ============================================================
 # Step 1: email + password -> emails an OTP, returns a login_token
 # ============================================================
+
 class AdminLoginStep1View(APIView):
     permission_classes = [AllowAny]
     throttle_classes = [AdminLoginThrottle]
@@ -1082,16 +1083,20 @@ class AdminLoginStep1View(APIView):
     def post(self, request):
         serializer = AdminLoginStep1Serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"]
 
         user = authenticate(
             request=request,
-            email=serializer.validated_data["email"],
+            email=email,
             password=serializer.validated_data["password"],
         )
 
         # Same generic error whether the password was wrong or the account
-        # simply isn't staff — never reveal which, to avoid enumerating admins.
+        # simply isn't staff — never reveal which to the caller. The audit log
+        # (admin-only) does record the reason.
         if not user or not user.is_staff or not user.is_active:
+            reason = "bad_credentials" if not user else ("not_staff" if not user.is_staff else "inactive")
+            _log(None, "admin.login.failed", {"email": email[:254], "reason": reason}, request)
             return Response({"error": {"message": GENERIC_LOGIN_ERROR}}, status=status.HTTP_401_UNAUTHORIZED)
 
         if not user.email:
@@ -1110,9 +1115,6 @@ class AdminLoginStep1View(APIView):
         })
 
 
-# ============================================================
-# Step 2: submit the OTP -> get JWT
-# ============================================================
 class AdminOTPVerifyView(APIView):
     permission_classes = [AllowAny]
     throttle_classes = [AdminOTPThrottle]
@@ -1126,21 +1128,26 @@ class AdminOTPVerifyView(APIView):
                 login_token=serializer.validated_data["login_token"], is_used=False
             )
         except AdminOTP.DoesNotExist:
+            _log(None, "admin.otp.failed", {"reason": "invalid_session"}, request)
             return Response({"error": {"message": "Invalid or expired login session."}}, status=status.HTTP_400_BAD_REQUEST)
 
         if otp.is_expired:
+            _log(otp.user, "admin.otp.failed", {"reason": "expired"}, request)
             return Response({"error": {"message": "Code expired. Please log in again."}}, status=status.HTTP_400_BAD_REQUEST)
 
         if otp.attempts >= OTP_MAX_ATTEMPTS:
+            _log(otp.user, "admin.otp.failed", {"reason": "locked_out", "attempts": otp.attempts}, request)
             return Response({"error": {"message": "Too many attempts. Please log in again."}}, status=status.HTTP_429_TOO_MANY_REQUESTS)
 
         if not check_password(serializer.validated_data["code"], otp.code_hash):
             otp.attempts += 1
             otp.save(update_fields=["attempts"])
+            _log(otp.user, "admin.otp.failed", {"reason": "wrong_code", "attempts": otp.attempts}, request)
             return Response({"error": {"message": "Incorrect code."}}, status=status.HTTP_400_BAD_REQUEST)
 
         user = otp.user
         if not user.is_staff or not user.is_active:
+            _log(user, "admin.otp.failed", {"reason": "not_staff_or_inactive"}, request)
             return Response({"error": {"message": GENERIC_LOGIN_ERROR}}, status=status.HTTP_401_UNAUTHORIZED)
 
         otp.is_used = True

@@ -304,7 +304,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = (
-            "id", "username", "email", "phone_number", "is_verified",
+            "id", "username", "email", "phone_number", "is_verified", "is_staff",
             "is_active", "date_joined", "wallet_balance", "currency",
         )
         read_only_fields = fields

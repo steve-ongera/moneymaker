@@ -3,6 +3,19 @@ from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from . import views
+from .admin_reports import AdminReportView
+from .admin_ops import (
+    AdminAuditLogView,
+    AdminBetsListView,
+    AdminDepositActionView,
+    AdminDepositsListView,
+    AdminRiskView,
+    AdminUserActionView,
+    AdminUserDetailView,
+    AdminWithdrawalActionView,
+    AdminWithdrawalsListView,
+)
+from .admin_user_manage import AdminUserPasswordView, AdminUserWalletView
 
 urlpatterns = [
     # Auth (phone number + password)
@@ -48,7 +61,21 @@ urlpatterns = [
 
     # Dashboard data
     path("admin/stats/", views.AdminStatsView.as_view(), name="admin-stats"),
+    path("admin/reports/", AdminReportView.as_view(), name="admin-reports"),
     path("admin/users/", views.AdminUsersListView.as_view(), name="admin-users"),
+    path("admin/users/<int:pk>/", AdminUserDetailView.as_view(), name="admin-user-detail"),
+    path("admin/users/<int:pk>/action/", AdminUserActionView.as_view(), name="admin-user-action"),
+    path("admin/users/<int:pk>/password/", AdminUserPasswordView.as_view(), name="admin-user-password"),
+    path("admin/users/<int:pk>/wallet/", AdminUserWalletView.as_view(), name="admin-user-wallet"),
+
+    # Operations
+    path("admin/withdrawals/", AdminWithdrawalsListView.as_view(), name="admin-withdrawals"),
+    path("admin/withdrawals/<uuid:pk>/action/", AdminWithdrawalActionView.as_view(), name="admin-withdrawal-action"),
+    path("admin/deposits/", AdminDepositsListView.as_view(), name="admin-deposits"),
+    path("admin/deposits/<uuid:pk>/action/", AdminDepositActionView.as_view(), name="admin-deposit-action"),
+    path("admin/bets/", AdminBetsListView.as_view(), name="admin-bets"),
+    path("admin/audit/", AdminAuditLogView.as_view(), name="admin-audit"),
+    path("admin/risk/", AdminRiskView.as_view(), name="admin-risk"),
     path("admin/transactions/", views.AdminTransactionsListView.as_view(), name="admin-transactions"),
     path("admin/rounds/", views.AdminRoundsListView.as_view(), name="admin-rounds"),
     path("admin/rounds/current/", views.AdminCurrentRoundView.as_view(), name="admin-current-round"),

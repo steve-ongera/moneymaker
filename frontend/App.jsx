@@ -22,6 +22,13 @@ import AdminUsers from "./pages/admin/AdminUsers.jsx";
 import AdminTransactions from "./pages/admin/AdminTransactions.jsx";
 import AdminLiveRound from "./pages/admin/AdminLiveRound.jsx";
 import AdminRoundHistory from "./pages/admin/AdminRoundHistory.jsx";
+import AdminReports from "./pages/admin/AdminReports.jsx";
+import AdminWithdrawals from "./pages/admin/AdminWithdrawals.jsx";
+import AdminDeposits from "./pages/admin/AdminDeposits.jsx";
+import AdminUserDetail from "./pages/admin/AdminUserDetail.jsx";
+import AdminAuditLog from "./pages/admin/AdminAuditLog.jsx";
+import AdminRisk from "./pages/admin/AdminRisk.jsx";
+import AdminBets from "./pages/admin/AdminBets.jsx";
 import "./styles/admin.css";
 
 // Only these pages show the navbar + sidebar. Everything else
@@ -84,8 +91,15 @@ export default function App() {
         <Route index element={<AdminDashboard />} />
         <Route path="live" element={<AdminLiveRound />} />
         <Route path="rounds" element={<AdminRoundHistory />} />
+        <Route path="reports" element={<AdminReports />} />
         <Route path="users" element={<AdminUsers />} />
+        <Route path="users/:id" element={<AdminUserDetail />} />
         <Route path="transactions" element={<AdminTransactions />} />
+        <Route path="withdrawals" element={<AdminWithdrawals />} />
+        <Route path="deposits" element={<AdminDeposits />} />
+        <Route path="bets" element={<AdminBets />} />
+        <Route path="risk" element={<AdminRisk />} />
+        <Route path="audit" element={<AdminAuditLog />} />
       </Route>
 
       {/* ---------- Player-facing app ---------- */}
