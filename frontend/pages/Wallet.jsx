@@ -176,7 +176,6 @@ const s = {
 };
 
 const statusKind = (status) => {
-  if (status === "COMPLETED") return "success";
   if (status === "FAILED") return "error";
   if (status === "TIMEOUT") return "warning";
   return "pending";
@@ -245,8 +244,11 @@ export default function Wallet() {
     return isDeposit ? handleDeposit() : handleWithdrawal();
   };
 
-  // Only show the status message that belongs to the tab being viewed.
-  const status = wallet.depositStatus?.action === tab ? wallet.depositStatus : null;
+  // Only show the status that belongs to this tab. Success is shown by the pop-up only.
+  const status =
+    wallet.depositStatus?.action === tab && wallet.depositStatus.status !== "COMPLETED"
+      ? wallet.depositStatus
+      : null;
 
   return (
     <div style={s.page}>
