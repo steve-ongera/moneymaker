@@ -7,13 +7,11 @@ const FILTERS = [
   { id: "all", label: "All" },
   { id: "won", label: "Won" },
   { id: "lost", label: "Lost" },
-  { id: "pending", label: "Pending" },
 ];
 
 const matchesFilter = (bet, filter) => {
   if (filter === "won") return bet.status === "CASHED_OUT";
   if (filter === "lost") return bet.status === "LOST";
-  if (filter === "pending") return bet.status !== "CASHED_OUT" && bet.status !== "LOST";
   return true;
 };
 
@@ -23,54 +21,28 @@ const s = {
   page: {
     maxWidth: 900,
     margin: "0 auto",
-    padding: "8px 0 32px",
+    padding: "0 0 8px",
   },
   title: {
-    margin: "0 0 16px",
+    margin: "0 0 8px",
     fontSize: "1.6rem",
     fontWeight: 700,
     color: "var(--text-primary)",
   },
-
-  // stats
-  stats: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
-    gap: 12,
-    marginBottom: 16,
-  },
-  stat: {
-    background: "var(--bg-panel)",
-    border: "1px solid var(--border-subtle)",
-    borderRadius: 12,
-    padding: "14px 16px",
-  },
-  statLabel: {
-    display: "block",
-    marginBottom: 4,
-    fontSize: "0.8rem",
-    color: "var(--text-dim)",
-  },
-  statValue: (color) => ({
-    fontSize: "1.35rem",
-    fontWeight: 700,
-    color: color || "var(--text-primary)",
-    fontVariantNumeric: "tabular-nums",
-  }),
 
   // tabs
   tabList: {
     display: "flex",
     gap: 4,
     borderBottom: "1px solid var(--border-subtle)",
-    marginBottom: 16,
+    marginBottom: 4,
     overflowX: "auto",
   },
   tab: (active) => ({
     display: "inline-flex",
     alignItems: "center",
-    gap: 8,
-    padding: "12px 16px",
+    gap: 6,
+    padding: "6px 12px 4px",
     background: active ? "rgba(255, 255, 255, 0.04)" : "transparent",
     border: "none",
     borderBottom: `3px solid ${active ? "var(--brand-2)" : "transparent"}`,
@@ -127,65 +99,26 @@ export default function BettingHistoryPage() {
     };
   }, []);
 
-  // Stats + tab counts come from ALL bets, the list shows the selected tab
-  const { totalWon, totalLost, totalProfit, counts } = useMemo(() => {
-    const won = bets.filter((b) => b.status === "CASHED_OUT").length;
-    const lost = bets.filter((b) => b.status === "LOST").length;
-    const profit = bets.reduce((sum, b) => {
-      if (b.status === "CASHED_OUT") return sum + Number(b.payout || 0);
-      if (b.status === "LOST") return sum - Number(b.amount || 0);
-      return sum;
-    }, 0);
-    return {
-      totalWon: won,
-      totalLost: lost,
-      totalProfit: profit,
-      counts: {
-        all: bets.length,
-        won,
-        lost,
-        pending: bets.length - won - lost,
-      },
-    };
-  }, [bets]);
+  // Tab counts come from ALL bets, the list shows the selected tab
+  const counts = useMemo(
+    () => ({
+      all: bets.length,
+      won: bets.filter((b) => matchesFilter(b, "won")).length,
+      lost: bets.filter((b) => matchesFilter(b, "lost")).length,
+    }),
+    [bets]
+  );
 
   const visibleBets = useMemo(
     () => bets.filter((b) => matchesFilter(b, filter)),
     [bets, filter]
   );
 
-  const profitColor = totalProfit >= 0 ? "var(--green)" : "var(--red)";
-
   return (
     <div style={s.page}>
       <h1 style={s.title}>Betting History</h1>
 
       {error && <p style={s.error} role="alert">{error}</p>}
-
-      {/* Summary */}
-      {!loading && bets.length > 0 && (
-        <div style={s.stats}>
-          <div style={s.stat}>
-            <span style={s.statLabel}>Total bets</span>
-            <span style={s.statValue()}>{bets.length}</span>
-          </div>
-          <div style={s.stat}>
-            <span style={s.statLabel}>Won</span>
-            <span style={s.statValue("var(--green)")}>{totalWon}</span>
-          </div>
-          <div style={s.stat}>
-            <span style={s.statLabel}>Lost</span>
-            <span style={s.statValue("var(--red)")}>{totalLost}</span>
-          </div>
-          <div style={s.stat}>
-            <span style={s.statLabel}>Profit / loss</span>
-            <span style={s.statValue(profitColor)}>
-              {totalProfit >= 0 ? "+" : ""}
-              {totalProfit.toFixed(2)} KSh
-            </span>
-          </div>
-        </div>
-      )}
 
       {/* Filter tabs */}
       <div style={s.tabList} role="tablist" aria-label="Filter bets">
